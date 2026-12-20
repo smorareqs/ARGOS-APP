@@ -79,8 +79,8 @@ class _DepositSheetState extends ConsumerState<_DepositSheet> {
     final d = widget.detail.deposit;
     final v = switch (widget.mode) {
       DepositMode.received => d.amount ?? widget.detail.reservation.depositAmount ?? 0,
-      DepositMode.returned => (d.balance - d.charges).clamp(0, d.balance),
-      DepositMode.retained => d.charges > 0 ? d.charges.clamp(0, d.balance) : d.balance,
+      DepositMode.returned => (d.balance - d.pendingCharges).clamp(0, d.balance),
+      DepositMode.retained => d.pendingCharges > 0 ? d.pendingCharges.clamp(0, d.balance) : d.balance,
     };
     return v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
   }
@@ -154,7 +154,7 @@ class _DepositSheetState extends ConsumerState<_DepositSheet> {
             Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Text(
-                'En garantía: ${money(d.balance, cur)}${d.charges > 0 ? ' · hallazgos con cargo: ${money(d.charges, cur)}' : ''}',
+                'En garantía: ${money(d.balance, cur)}${d.pendingCharges > 0 ? ' · por retener de hallazgos: ${money(d.pendingCharges, cur)}' : ''}',
                 style: CustomTypography.body,
               ),
             ),

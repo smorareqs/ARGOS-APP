@@ -480,7 +480,12 @@ class _DepositCard extends StatelessWidget {
                       money(dep.amount ?? 0, cur),
                       style: CustomTypography.garamond(fontSize: 28, color: CustomColors.primary),
                     ),
-                    Text(depositLabel(dep.status), style: CustomTypography.bodySmall),
+                    Text(
+                      pending || dep.received == 0
+                          ? depositLabel(dep.status)
+                          : '${depositLabel(dep.status)} · en garantía ${money(dep.balance, cur)}',
+                      style: CustomTypography.bodySmall,
+                    ),
                   ],
                 ),
               ),
@@ -521,8 +526,13 @@ class _DepositCard extends StatelessWidget {
           if (dep.charges > 0) ...[
             const SizedBox(height: 6),
             Text(
-              'Hallazgos con cargo: ${money(dep.charges, cur)}',
-              style: CustomTypography.bodySmall.copyWith(color: CustomColors.error),
+              dep.pendingCharges > 0
+                  ? 'Hallazgos con cargo: ${money(dep.charges, cur)}'
+                      '${dep.retained > 0 ? ' · falta retener ${money(dep.pendingCharges, cur)}' : ''}'
+                  : 'Hallazgos con cargo: ${money(dep.charges, cur)} · ya retenido',
+              style: CustomTypography.bodySmall.copyWith(
+                color: dep.pendingCharges > 0 ? CustomColors.error : CustomColors.success,
+              ),
             ),
           ],
           if (dep.inspectionRequired) ...[

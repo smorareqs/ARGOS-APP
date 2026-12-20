@@ -323,6 +323,9 @@ class Deposit {
   final double retained;
   final double balance;
   final double charges;
+
+  /// Lo que falta retener de los hallazgos con cargo (ya restado lo retenido).
+  double get pendingCharges => (charges - retained).clamp(0, double.infinity).toDouble();
   final bool inspectionRequired;
   final List<DepositTx> transactions;
 }
