@@ -16,10 +16,26 @@ import 'package:flutter/material.dart';
 }
 
 IconData taskTypeIcon(TaskType type) => switch (type) {
-  TaskType.checkoutCleaning || TaskType.deepCleaning || TaskType.touchUp => CustomIcons.cleaning,
+  TaskType.checkoutCleaning => CustomIcons.cleaning,
+  TaskType.deepCleaning => Icons.home_work_outlined,
+  TaskType.touchUp => Icons.bed_outlined,
   TaskType.inspection => CustomIcons.inspection,
   TaskType.maintenance => CustomIcons.maintenance,
 };
+
+/// Color de cada tipo, el mismo del itinerario de la web (`TYPE_META`), para
+/// distinguir de un vistazo qué es cada tarea.
+Tint taskTypeTint(TaskType type) => switch (type) {
+  TaskType.checkoutCleaning => CustomTints.clay,
+  TaskType.deepCleaning => CustomTints.sage,
+  TaskType.touchUp => CustomTints.honey,
+  TaskType.inspection => CustomTints.sky,
+  TaskType.maintenance => CustomTints.rust,
+};
+
+/// Mosaico con volumen del tipo de tarea.
+Widget taskTypeTile(TaskType type, {double size = 44}) =>
+    ObjectTile(icon: taskTypeIcon(type), tint: taskTypeTint(type), size: size);
 
 String hhmm(DateTime t) =>
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
@@ -83,6 +99,7 @@ class AgendaTaskCard extends StatelessWidget {
               : null,
           accented: task.status == TaskStatus.inProgress,
           completed: finished,
+          leading: taskTypeTile(task.type),
           onTap: onTap,
         ),
       ),

@@ -65,11 +65,29 @@ class TicketCard extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 10),
-                          Text(t.title, style: CustomTypography.cardTitle),
-                          const SizedBox(height: 4),
-                          Text(
-                            [if (t.place.isNotEmpty) t.place, if (t.assetName != null) t.assetName!].join(' · '),
-                            style: CustomTypography.bodySmall,
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ObjectTile(
+                                icon: AssetOption.categoryIcon(t.assetCategory),
+                                tint: AssetOption.categoryTint(t.assetCategory),
+                                size: 40,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(t.title, style: CustomTypography.cardTitle),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      [if (t.place.isNotEmpty) t.place, if (t.assetName != null) t.assetName!].join(' · '),
+                                      style: CustomTypography.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           const SizedBox(height: 10),
                           Row(

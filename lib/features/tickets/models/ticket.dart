@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart';
 import 'package:design_system/design_system.dart';
 
 /// Incidencia (`TicketRead`).
@@ -16,6 +17,7 @@ class Ticket {
     this.buildingName,
     this.assetId,
     this.assetName,
+    this.assetCategory,
     this.reporterName,
     this.assigneeId,
     this.assigneeName,
@@ -40,6 +42,7 @@ class Ticket {
     buildingName: json['building_name'] as String?,
     assetId: json['asset_id'] as String?,
     assetName: json['asset_name'] as String?,
+    assetCategory: json['asset_category'] as String?,
     reporterName: json['reporter_name'] as String?,
     assigneeId: json['assigned_to'] as String?,
     assigneeName: json['assignee_name'] as String?,
@@ -63,6 +66,9 @@ class Ticket {
   final String? buildingName;
   final String? assetId;
   final String? assetName;
+
+  /// Categoría del activo (`elevator`, `plumbing`…), o null sin activo.
+  final String? assetCategory;
   final String? reporterName;
   final String? assigneeId;
   final String? assigneeName;
@@ -221,5 +227,32 @@ class AssetOption {
     'hospitality' => 'Hospitalidad',
     'furniture' => 'Mobiliario',
     _ => 'Otros',
+  };
+
+  /// Objeto de cada categoría, como en Mantenimiento de la web.
+  static IconData categoryIcon(String? c) => switch (c) {
+    'elevator' => Icons.elevator_outlined,
+    'camera' => Icons.videocam_outlined,
+    'water' => Icons.water_drop_outlined,
+    'paint' => Icons.format_paint_outlined,
+    'appliance' => Icons.kitchen_outlined,
+    'plumbing' => Icons.plumbing_outlined,
+    'electrical' => Icons.bolt_outlined,
+    'hvac' => Icons.ac_unit_outlined,
+    'hospitality' => Icons.bed_outlined,
+    'furniture' => Icons.chair_outlined,
+    _ => CustomIcons.maintenance,
+  };
+
+  /// Tinte de cada categoría (`CATEGORY_META` de la web).
+  static Tint categoryTint(String? c) => switch (c) {
+    'elevator' || 'plumbing' => CustomTints.teal,
+    'camera' => CustomTints.slate,
+    'water' || 'hvac' => CustomTints.aqua,
+    'paint' => CustomTints.clay,
+    'appliance' => CustomTints.stone,
+    'electrical' || 'furniture' => CustomTints.amber,
+    'hospitality' => CustomTints.wheat,
+    _ => CustomTints.rust,
   };
 }

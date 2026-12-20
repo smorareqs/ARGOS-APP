@@ -94,7 +94,7 @@ void main() {
   });
 
   testWidgets('Hoy muestra la sesión, la semana y las tareas del día', (tester) async {
-    tester.view.physicalSize = const Size(1080, 3000);
+    tester.view.physicalSize = const Size(1080, 3600);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
     await pumpPage(tester);

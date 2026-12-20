@@ -233,12 +233,7 @@ class _CustodyTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(color: CustomColors.tealWashed, borderRadius: BorderRadius.circular(12)),
-            child: Icon(_icon(entry.category), size: 20, color: CustomColors.primary),
-          ),
+          inventoryCategoryTile(entry.category),
           const SizedBox(width: 14),
           Expanded(
             child: Column(
@@ -263,14 +258,6 @@ class _CustodyTile extends StatelessWidget {
     );
   }
 }
-
-IconData _icon(InventoryCategory c) => switch (c) {
-  InventoryCategory.linens => CustomIcons.sharedAreas,
-  InventoryCategory.amenities => CustomIcons.cleaning,
-  InventoryCategory.cleaning => CustomIcons.cleaning,
-  InventoryCategory.kitchen => CustomIcons.property,
-  InventoryCategory.keys => CustomIcons.key,
-};
 
 String _fmt(double v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(2);
 
@@ -350,6 +337,8 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 10),
                   child: Row(
                     children: [
+                      inventoryCategoryTile(it.category, size: 36),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -450,15 +439,24 @@ class _RestockSheetState extends ConsumerState<_RestockSheet> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Row(
                     children: [
+                      inventoryCategoryTile(it.category, size: 36),
+                      const SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(it.name, style: CustomTypography.cardTitle),
-                            Text('En bodega: ${_fmt(it.available)} ${it.unit}', style: CustomTypography.bodySmall),
+                            Text(
+                              'En bodega: ${_fmt(it.available)} ${it.unit}'
+                              '${it.min > 0 ? ' · mínimo ${_fmt(it.min)}' : ''}',
+                              style: CustomTypography.bodySmall,
+                            ),
+                            const SizedBox(height: 6),
+                            LevelGauge(qty: it.available, min: it.min),
                           ],
                         ),
                       ),
+                      const SizedBox(width: 8),
                       NumberStepper(
                         value: _qty[it.id] ?? 0,
                         max: 999,
@@ -485,3 +483,23 @@ class _RestockSheetState extends ConsumerState<_RestockSheet> {
     );
   }
 }
+
+
+/// Objeto de cada categoría de artículo, con su tinte (como Inventario en la web).
+Widget inventoryCategoryTile(InventoryCategory c, {double size = 40}) => ObjectTile(
+  size: size,
+  icon: switch (c) {
+    InventoryCategory.linens => Icons.dry_cleaning_outlined,
+    InventoryCategory.amenities => Icons.soap_outlined,
+    InventoryCategory.cleaning => CustomIcons.cleaning,
+    InventoryCategory.kitchen => Icons.coffee_outlined,
+    InventoryCategory.keys => CustomIcons.key,
+  },
+  tint: switch (c) {
+    InventoryCategory.linens => CustomTints.wheat,
+    InventoryCategory.amenities => CustomTints.aqua,
+    InventoryCategory.cleaning => CustomTints.sage,
+    InventoryCategory.kitchen => CustomTints.clay,
+    InventoryCategory.keys => CustomTints.amber,
+  },
+);

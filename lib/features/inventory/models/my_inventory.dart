@@ -57,6 +57,7 @@ class StockItem {
     required this.category,
     required this.unit,
     required this.available,
+    this.min = 0,
   });
 
   final String id;
@@ -65,6 +66,9 @@ class StockItem {
   final InventoryCategory category;
   final String unit;
   final double available;
+
+  /// Existencia mínima por bodega (alerta `low_stock`).
+  final double min;
 }
 
 class InventoryWarehouse {
@@ -163,6 +167,7 @@ class MyInventory {
           category: InventoryCategory.parse(i['category'] as String?),
           unit: '${i['unit'] ?? ''}',
           available: stock['${i['id']}'] ?? 0,
+          min: _num(i['min']),
         ),
     ];
   }

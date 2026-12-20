@@ -784,3 +784,16 @@ Maps SDK restringida a la app (la del navegador está restringida por dominio).
 * [B] Pruebas en verde: integración del backend (`TestChatInternalAndGuest`, `TestLocksAndRetention`) y
   109 de la app. Pendiente para Chris: chat entre dos teléfonos, push de un mensaje, foto en el chat y el
   código de la puerta con la reserva de prueba.
+
+### 2026-12-20
+
+* [B] **Vuelta visual de la web llevada a la app.** El design system suma `CustomTints` (los mismos
+  pares fondo/tinta de `TYPE_META` y `CATEGORY_META` de la web), `ObjectTile` (mosaico con volumen,
+  versión móvil de `app-dim-icon`), `TintLabel` y `LevelGauge` (existencia contra mínimo con estado
+  Bien / Bajo mínimo / Sin existencia). `TaskCard` acepta `leading`.
+* [B] Itinerario y equipo: cada tarea lleva el mosaico de su tipo con el color de la web (salida,
+  profunda, repaso, inspección, mantenimiento). Incidencias: el objeto y color de la categoría del
+  activo (`asset_category`, que el backend ya mandaba). Inventario: custodia, sacar artículos y pedir
+  reposición con el objeto de cada categoría; reposición muestra el nivel contra el mínimo.
+* [B] Sin cambios en la app: `pins[].type/building` y `GET /client-config` (la app no dibuja el mapa
+  del Inicio; para un mapa nativo hace falta una clave de Maps SDK restringida a la app).
