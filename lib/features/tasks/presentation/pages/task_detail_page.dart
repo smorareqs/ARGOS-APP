@@ -183,6 +183,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
           AppIconButton(
             icon: CustomIcons.swap,
             semanticLabel: 'Reasignar o reprogramar',
+            color: CustomColors.onPrimary,
             onPressed: () => showRescheduleSheet(context, task.summary),
           ),
       ],
