@@ -31,7 +31,11 @@ class AppIconButton extends StatelessWidget {
       color: color,
       disabledColor: CustomColors.disabled,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      // El color va también en el estilo: dentro de un AppBar, su tema de
+      // acciones gana sobre `color` y el ícono se perdía en la cabecera.
       style: IconButton.styleFrom(
+        foregroundColor: color,
+        disabledForegroundColor: CustomColors.disabled,
         tapTargetSize: MaterialTapTargetSize.padded,
       ),
     );

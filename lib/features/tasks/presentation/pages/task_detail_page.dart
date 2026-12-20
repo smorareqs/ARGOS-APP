@@ -205,6 +205,22 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
             style: CustomTypography.body,
           ),
         ),
+        if (task.canManage && s.status.isOpen) ...[
+          const SizedBox(height: 12),
+          _InfoCard(
+            icon: CustomIcons.swap,
+            label: 'Asignación',
+            action: TertiaryButton(
+              label: 'Cambiar',
+              isExpanded: false,
+              onPressed: () => showRescheduleSheet(context, task.summary),
+            ),
+            child: Text(
+              '${s.assigneeName ?? 'Sin asignar'} · $dateLabel${window == null ? '' : ' · $window'}',
+              style: CustomTypography.body,
+            ),
+          ),
+        ],
         if (isToday && (task.canExecute || task.canManage) && s.status != TaskStatus.cancelled) ...[
           const SizedBox(height: 12),
           _AccessCard(propertyId: s.property.id),
