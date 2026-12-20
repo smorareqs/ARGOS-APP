@@ -10,6 +10,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+/// Pide confirmación y cierra la sesión del huésped.
+Future<void> confirmGuestSignOut(BuildContext context, WidgetRef ref) async {
+  final ok = await showConfirmSheet(
+    context,
+    title: 'Cerrar sesión',
+    message: 'Para volver a entrar necesitas tu código y tu correo.',
+    confirmLabel: 'Cerrar sesión',
+  );
+  if (ok) await ref.read(guestSessionProvider.notifier).signOut();
+}
+
 /// F1 · Mi reserva: fechas grandes, llegada y salida, instrucciones de la
 /// empresa y accesos a áreas comunes, parqueo, reportar y ayuda. Cambia
 /// según el momento: antes de llegar, durante y después (solo lectura).
@@ -78,6 +89,11 @@ class GuestHomePage extends ConsumerWidget {
                     icon: CustomIcons.help,
                     semanticLabel: 'Ayuda',
                     onPressed: () => context.push('/guest/help'),
+                  ),
+                  AppIconButton(
+                    icon: CustomIcons.logout,
+                    semanticLabel: 'Cerrar sesión',
+                    onPressed: () => confirmGuestSignOut(context, ref),
                   ),
                 ],
               ),
@@ -267,6 +283,14 @@ class _StayView extends StatelessWidget {
               title: 'Ayuda',
               subtitle: 'Preguntas y contacto',
               onTap: () => context.push('/guest/help'),
+            ),
+            Consumer(
+              builder: (context, ref, _) => GuestActionTile(
+                icon: CustomIcons.logout,
+                title: 'Cerrar sesión',
+                subtitle: 'Salir de esta reserva',
+                onTap: () => confirmGuestSignOut(context, ref),
+              ),
             ),
           ],
         ),
