@@ -315,11 +315,15 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
       HapticFeedback.selectionClick();
       if (!mounted) return;
       final router = GoRouter.of(context);
+      // La hoja se cierra antes de las fotos: el contenedor sigue vivo para
+      // recargar la reserva cuando vuelva de la pantalla del documento.
+      final container = ProviderScope.containerOf(context, listen: false);
       Navigator.of(context).pop(true);
       if (photos && guestId.isNotEmpty) {
         await router.push(
           '/guests/$guestId/document?name=${Uri.encodeComponent(_name.text.trim())}&property=${Uri.encodeComponent(r.propertyCode)}',
         );
+        container.invalidate(reservationDetailProvider(r.id));
       }
     } on Object catch (e) {
       if (mounted) {
