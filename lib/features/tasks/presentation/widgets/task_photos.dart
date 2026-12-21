@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:argos_app/core/network/dio_client.dart';
+import 'package:argos_app/core/utils/photo_image.dart';
 import 'package:argos_app/features/camera/presentation/pages/camera_page.dart';
 import 'package:argos_app/features/tasks/models/task_detail.dart';
 import 'package:argos_app/features/uploads/models/pending_upload.dart';
@@ -96,7 +97,7 @@ ImageProvider photoImage(WidgetRef ref, ItemPhoto p) {
   }
   if (p.fileId == null) return _transparent;
   final url = ref.watch(fileUrlProvider(p.fileId!)).valueOrNull;
-  return url == null ? _transparent : NetworkImage(url);
+  return url == null ? _transparent : uploadedPhoto(url);
 }
 
 /// Abre la cámara para un punto y pone las fotos en la cola de subida.

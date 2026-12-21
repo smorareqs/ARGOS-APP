@@ -1,4 +1,5 @@
 import 'package:argos_app/core/utils/date_labels.dart';
+import 'package:argos_app/core/utils/photo_image.dart';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
@@ -250,7 +251,7 @@ class _NetworkPhotos extends StatelessWidget {
     children: [
       for (final p in photos)
         PhotoThumb(
-          image: NetworkImage(p.url),
+          image: uploadedPhoto(p.url),
           semanticLabel: 'Foto de la incidencia',
           onTap: () => showDialog<void>(
             context: context,
@@ -259,7 +260,7 @@ class _NetworkPhotos extends StatelessWidget {
               backgroundColor: Colors.black,
               child: Stack(
                 children: [
-                  Positioned.fill(child: InteractiveViewer(child: Image.network(p.url, fit: BoxFit.contain))),
+                  Positioned.fill(child: InteractiveViewer(child: Image(image: uploadedPhoto(p.url), fit: BoxFit.contain))),
                   Positioned(
                     top: 12,
                     left: 12,

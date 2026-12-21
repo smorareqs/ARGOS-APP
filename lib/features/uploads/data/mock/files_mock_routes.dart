@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:argos_app/core/network/mock/mock_backend.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 /// Host ficticio del almacenamiento simulado.
@@ -67,7 +68,9 @@ void registerFilesMockRoutes(MockBackend backend) {
           await for (final chunk in data) {
             bytes.addAll(chunk);
           }
-          final dir = Directory('${Directory.systemTemp.path}/argos-mock-files')..createSync(recursive: true);
+          // En soporte de la app y no en temporales: iOS puede vaciar estos.
+          final base = await getApplicationSupportDirectory();
+          final dir = Directory('${base.path}/argos-mock-files')..createSync(recursive: true);
           final file = File('${dir.path}/$id.jpg')..writeAsBytesSync(bytes);
           mockFileLocalPaths[id] = file.path;
         } catch (_) {}

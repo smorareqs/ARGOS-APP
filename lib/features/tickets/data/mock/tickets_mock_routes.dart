@@ -230,6 +230,16 @@ class _MockTicketsApi {
     _add(id, _seq, index, body['asset_id'] as String?, title, '${body['description'] ?? ''}', '${body['urgency']}', 'open',
         who.$1, who.$2, null, null, Duration.zero, photos: photoIds.length);
     final t = _tickets[id]!;
+    // Las fotos que se tomaron, no las de ejemplo.
+    t['photos'] = <Map<String, dynamic>>[
+      for (final (i, f) in photoIds.indexed)
+        {
+          'file_id': f,
+          'stage': 'report',
+          'url': mockFileLocalPaths[f] ?? 'https://picsum.photos/seed/$id-$i/800/600',
+          'created_at': t['created_at'],
+        },
+    ];
     // Lo ve supervisión al instante (si alguien de supervisión usa la app).
     for (final user in ['u-sofia', 'u-carlos']) {
       if (user == who.$1) continue;
@@ -279,7 +289,12 @@ class _MockTicketsApi {
     (t['events'] as List).add(_event('resolved', who.$1, who.$2, now, {'resolution': resolution}));
     (t['photos'] as List).addAll(<Map<String, dynamic>>[
       for (final (i, id) in photoIds.indexed)
-        {'file_id': id, 'stage': 'resolution', 'url': 'https://picsum.photos/seed/$id-$i/800/600', 'created_at': now.toIso8601String()},
+        {
+          'file_id': id,
+          'stage': 'resolution',
+          'url': mockFileLocalPaths[id] ?? 'https://picsum.photos/seed/$id-$i/800/600',
+          'created_at': now.toIso8601String(),
+        },
     ]);
     final reporter = t['reported_by_user_id'] as String?;
     if (reporter != null && reporter != who.$1) {

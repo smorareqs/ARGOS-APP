@@ -151,10 +151,12 @@ class _WeekPageState extends ConsumerState<WeekPage> {
           if (v.abs() < 300) return;
           _move(v < 0 ? 1 : -1);
         },
-        child: ListView(
+        // Sin ListView: este construye solo lo visible y los días de abajo no
+        // existen todavía cuando se toca su barra en la gráfica.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           physics: const AlwaysScrollableScrollPhysics(),
-          children: children,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
         ),
       ),
     );

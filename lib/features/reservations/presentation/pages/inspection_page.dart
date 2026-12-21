@@ -1,3 +1,4 @@
+import 'package:argos_app/core/utils/photo_image.dart';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/hospitality/data/hospitality_repository.dart';
 import 'package:argos_app/features/hospitality/models/reservation.dart';
@@ -187,8 +188,8 @@ class _InspectionPageState extends ConsumerState<InspectionPage> {
               separatorBuilder: (_, _) => const SizedBox(width: 8),
               itemBuilder: (_, i) => ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: Image.network(
-                  before.photos[i],
+                child: Image(
+                  image: uploadedPhoto(before.photos[i]),
                   width: 120,
                   height: 92,
                   fit: BoxFit.cover,
