@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
@@ -595,7 +597,10 @@ class _InspectionTile extends StatelessWidget {
               const Icon(CustomIcons.inspection, size: 20, color: CustomColors.tealMuted),
               const SizedBox(width: 10),
               Expanded(child: Text(i.label, style: CustomTypography.cardTitle.copyWith(fontSize: 15))),
-              Text('${i.photos.length} fotos', style: CustomTypography.bodySmall),
+              Text(
+                _allPhotos(i).length == 1 ? '1 foto' : '${_allPhotos(i).length} fotos',
+                style: CustomTypography.bodySmall,
+              ),
             ],
           ),
           Padding(
@@ -605,6 +610,22 @@ class _InspectionTile extends StatelessWidget {
               style: CustomTypography.bodySmall,
             ),
           ),
+          if (_allPhotos(i).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(left: 30, top: 10),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (n, url) in _allPhotos(i).indexed)
+                    PhotoThumb(
+                      image: _photoImage(url),
+                      semanticLabel: 'Foto ${n + 1} de la inspección',
+                      onTap: () => _openPhotos(context, _allPhotos(i), n),
+                    ),
+                ],
+              ),
+            ),
           for (final f in i.findings)
             Padding(
               padding: const EdgeInsets.only(left: 30, top: 8),
@@ -641,4 +662,47 @@ class _InspectionTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Fotos de la inspección y de sus hallazgos, en orden.
+List<String> _allPhotos(Inspection i) => [...i.photos, for (final f in i.findings) ...f.photos];
+
+ImageProvider _photoImage(String url) =>
+    url.startsWith('/') || url.startsWith('file:') ? FileImage(File(url.replaceFirst('file://', ''))) : NetworkImage(url);
+
+/// Visor a pantalla completa: se desliza entre fotos y se puede hacer zoom.
+void _openPhotos(BuildContext context, List<String> urls, int start) {
+  final controller = PageController(initialPage: start);
+  showDialog<void>(
+    context: context,
+    barrierColor: Colors.black87,
+    builder: (dialogContext) => Dialog.fullscreen(
+      backgroundColor: Colors.black,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: PageView(
+              controller: controller,
+              children: [
+                for (final url in urls)
+                  InteractiveViewer(child: Image(image: _photoImage(url), fit: BoxFit.contain)),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 12,
+            left: 12,
+            child: SafeArea(
+              child: IconButton(
+                tooltip: 'Cerrar',
+                color: Colors.white,
+                icon: const Icon(CustomIcons.close),
+                onPressed: () => Navigator.of(dialogContext).pop(),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  ).whenComplete(controller.dispose);
 }

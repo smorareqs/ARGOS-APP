@@ -2,6 +2,7 @@ import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:argos_app/core/realtime/realtime_client.dart';
 import 'package:argos_app/features/hospitality/models/hospitality.dart';
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
+import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
 /// Rutas simuladas de la fase 4: modo huésped (`/guest/*`), tablero y
 /// alarmas de seguridad, áreas comunes, parqueos y las reservas del
@@ -978,7 +979,7 @@ class _MockHospitality {
     }
     final photos = [
       for (final id in req.json['photo_file_ids'] as List? ?? const [])
-        {'file_id': '$id', 'url': 'https://picsum.photos/seed/$id/800/600', 'created_at': _now().toUtc().toIso8601String()},
+        {'file_id': '$id', 'url': mockFileLocalPaths['$id'] ?? 'https://picsum.photos/seed/$id/800/600', 'created_at': _now().toUtc().toIso8601String()},
     ];
     s.inspections.add({
       'id': _id('in'), 'kind': kind, 'performed_by': null, 'performed_by_name': who.$2,
@@ -1004,7 +1005,7 @@ class _MockHospitality {
         'created_at': _now().toUtc().toIso8601String(),
         'photos': [
           for (final pid in b['photo_file_ids'] as List? ?? const [])
-            {'file_id': '$pid', 'url': 'https://picsum.photos/seed/$pid/800/600', 'created_at': _now().toUtc().toIso8601String()},
+            {'file_id': '$pid', 'url': mockFileLocalPaths['$pid'] ?? 'https://picsum.photos/seed/$pid/800/600', 'created_at': _now().toUtc().toIso8601String()},
         ],
       });
       return MockResponse.json(_detailJson(s), status: 201);
