@@ -84,6 +84,13 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
       theme: AppTheme.light,
       scaffoldMessengerKey: appMessengerKey,
       routerConfig: router,
+      // Tocar fuera de un campo cierra el teclado (el teclado numérico de
+      // iPhone no trae botón para ocultarse).
+      builder: (context, child) => GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+        child: child,
+      ),
     );
   }
 }
