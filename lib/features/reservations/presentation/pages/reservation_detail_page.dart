@@ -315,6 +315,7 @@ class _ReservationDetailPageState extends ConsumerState<ReservationDetailPage> {
           const SizedBox(height: 10),
           _DepositCard(
             detail: d,
+            canManage: _can('deposits.manage'),
             onReceive: _can('deposits.manage') && d.deposit.received == 0
                 ? () => _deposit(d, DepositMode.received)
                 : null,
@@ -453,8 +454,9 @@ class _Stamp extends StatelessWidget {
 }
 
 class _DepositCard extends StatelessWidget {
-  const _DepositCard({required this.detail, this.onReceive, this.onReturn, this.onRetain});
+  const _DepositCard({required this.detail, this.canManage = true, this.onReceive, this.onReturn, this.onRetain});
 
+  final bool canManage;
   final ReservationDetail detail;
   final VoidCallback? onReceive;
   final VoidCallback? onReturn;
@@ -545,6 +547,13 @@ class _DepositCard extends StatelessWidget {
           if (onReceive != null) ...[
             const SizedBox(height: 14),
             SecondaryButton(label: 'Registrar depósito', onPressed: onReceive),
+          ],
+          if (!canManage && pending) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Lo registra un administrador; tu rol solo puede verlo.',
+              style: CustomTypography.bodySmall.copyWith(color: CustomColors.textSecondary),
+            ),
           ],
           if (onReturn != null || onRetain != null) ...[
             const SizedBox(height: 14),
