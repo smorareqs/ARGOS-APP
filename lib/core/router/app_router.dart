@@ -17,6 +17,7 @@ import 'package:argos_app/features/guest/presentation/pages/guest_areas_page.dar
 import 'package:argos_app/features/guest/presentation/pages/guest_home_page.dart';
 import 'package:argos_app/features/guest/presentation/pages/guest_login_page.dart';
 import 'package:argos_app/features/hospitality/models/hospitality.dart';
+import 'package:argos_app/features/owner/presentation/pages/owner_properties_page.dart';
 import 'package:argos_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:argos_app/features/reservations/presentation/pages/guest_document_page.dart';
 import 'package:argos_app/features/reservations/presentation/pages/inspection_page.dart';
@@ -154,6 +155,10 @@ GoRouter appRouter(Ref ref) {
           propertyId: state.uri.queryParameters['property_id'],
           propertyLabel: state.uri.queryParameters['property'],
         ),
+      ),
+      GoRoute(
+        path: '/owner/properties/:id',
+        builder: (context, state) => OwnerPropertyPage(propertyId: state.pathParameters['id']!),
       ),
       GoRoute(
         path: '/tickets/:id',

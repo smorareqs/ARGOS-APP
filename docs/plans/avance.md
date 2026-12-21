@@ -797,3 +797,11 @@ Maps SDK restringida a la app (la del navegador está restringida por dominio).
   reposición con el objeto de cada categoría; reposición muestra el nivel contra el mínimo.
 * [B] Sin cambios en la app: `pins[].type/building` y `GET /client-config` (la app no dibuja el mapa
   del Inicio; para un mapa nativo hace falta una clave de Maps SDK restringida a la app).
+* [B] 2026-12-20 · **Mis propiedades del propietario** (antes "próxima versión"): resumen (propiedades,
+  ocupación del mes, hospedadas hoy, incidencias abiertas), una tarjeta por propiedad con quién está
+  hospedado o la próxima llegada, y ficha (`/owner/properties/:id`) con datos, el mes, próximas reservas
+  e incidencias. Usa `GET /properties` (el backend ya limita a las suyas), `/reservations`, `/tickets` y
+  `/metrics/report`.
+* [B] 2026-12-20 · **Semana rehecha como vista de planificación**: navegar entre semanas (flechas o
+  deslizar), resumen (tareas, horas, terminadas, validadas y el tipo que más se repite), carga por día con
+  los colores de cada tipo y la agenda de lunes a domingo en una sola lista compacta. Hoy queda igual.

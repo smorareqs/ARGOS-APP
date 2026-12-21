@@ -758,6 +758,9 @@ List<(String, String, String)> get mockPropertyOptions => [
   for (final p in _properties) ('prop-${p.$1.toLowerCase()}', p.$1, p.$2),
 ];
 
+/// Dirección de cada propiedad simulada, por código.
+String? mockPropertyAddress(String code) => _properties.where((p) => p.$1 == code).firstOrNull?.$3;
+
 /// Quién hace la petición en el modo simulado: (id, nombre, rol), o null si
 /// el token no sirve.
 (String, String, String)? mockWho(MockRequest req, DateTime now) {

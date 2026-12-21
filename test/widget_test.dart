@@ -137,4 +137,45 @@ void main() {
     expect(find.text('Costa Limpia S.A. te invitó'), findsOneWidget);
     expect(find.text('Crear mi cuenta'), findsOneWidget);
   });
+
+  testWidgets('propietario: Mis propiedades lista las suyas y abre la ficha', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await startApp(tester, Harness(now: DateTime.now()));
+    await login(tester, 'propietario@argos.demo', demoPassword);
+    await tester.tap(find.text('Ahora no'));
+    await settle(tester);
+
+    expect(find.text('Esta sección llega en una próxima versión de ARGOS.'), findsNothing);
+    expect(find.text('Casa Laurel'), findsOneWidget);
+    expect(find.text('Villa Cedro'), findsOneWidget);
+    expect(find.text('Loft Pino'), findsNothing, reason: 'no es suya');
+
+    await tester.tap(find.text('Casa Laurel'));
+    await settle(tester);
+    expect(find.text('ESTE MES'), findsOneWidget);
+    expect(find.textContaining('Calle de los Laureles'), findsOneWidget);
+  });
+
+  testWidgets('Semana: resumen, carga por día y navegar entre semanas', (tester) async {
+    tester.view.physicalSize = const Size(800, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await startApp(tester, Harness(now: DateTime.now()));
+    await login(tester, 'ana@argos.demo', demoPassword);
+    await tester.tap(find.text('Ahora no'));
+    await settle(tester);
+
+    await tester.tap(find.widgetWithText(NavTabItem, 'Semana'));
+    await settle(tester);
+    expect(find.text('Mi semana'), findsOneWidget);
+    expect(find.text('Esta semana'), findsOneWidget);
+    expect(find.text('CARGA POR DÍA'), findsOneWidget);
+    expect(find.text('Horas programadas'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.chevron_left_rounded));
+    await settle(tester);
+    expect(find.textContaining('Semana pasada'), findsOneWidget);
+  });
 }

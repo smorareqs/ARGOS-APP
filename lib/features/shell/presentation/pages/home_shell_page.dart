@@ -6,10 +6,11 @@ import 'package:argos_app/features/inventory/presentation/pages/inventory_page.d
 import 'package:argos_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:argos_app/features/notifications/presentation/providers/inbox_controller.dart';
 import 'package:argos_app/features/itinerary/presentation/pages/itinerary_page.dart';
+import 'package:argos_app/features/itinerary/presentation/pages/week_page.dart';
+import 'package:argos_app/features/owner/presentation/pages/owner_properties_page.dart';
 import 'package:argos_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:argos_app/features/shell/models/shell_tab.dart';
 import 'package:argos_app/features/shell/presentation/pages/more_page.dart';
-import 'package:argos_app/features/shell/presentation/widgets/coming_soon_tab.dart';
 import 'package:argos_app/features/tasks/presentation/pages/team_page.dart';
 import 'package:argos_app/features/tickets/presentation/pages/tickets_page.dart';
 import 'package:argos_app/features/auth/models/session.dart';
@@ -63,9 +64,7 @@ class HomeShellPage extends ConsumerWidget {
                   ? () => open(ShellTab.profile)
                   : () => context.push('/profile'),
             ),
-            ShellTab.week => ItineraryPage(
-              onOpenProfile: () => open(ShellTab.profile),
-            ),
+            ShellTab.week => const WeekPage(),
             ShellTab.inventory => const InventoryPage(),
             ShellTab.team => const TeamPage(),
             ShellTab.profile => const ProfilePage(),
@@ -77,7 +76,7 @@ class HomeShellPage extends ConsumerWidget {
             ShellTab.alarms => const SecurityAlarmsPage(),
             ShellTab.sharedAreas => const SecurityAreasPage(),
             ShellTab.reports => const ReportsPage(),
-            _ => ComingSoonTab(tab: tab),
+            ShellTab.properties => const OwnerPropertiesPage(),
           },
       ],
     );

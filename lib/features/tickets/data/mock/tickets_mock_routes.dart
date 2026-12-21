@@ -138,6 +138,7 @@ class _MockTicketsApi {
   bool _sees((String, String, String) who, Map<String, dynamic> t) => switch (who.$3) {
     'admin' || 'supervisor' => true,
     'maintenance' => t['assigned_to'] == who.$1 || t['reported_by_user_id'] == who.$1,
+    'owner' => mockPropertyOptions.take(3).any((p) => p.$1 == t['property_id']),
     _ => t['reported_by_user_id'] == who.$1,
   };
 
@@ -146,10 +147,33 @@ class _MockTicketsApi {
     if (who == null) return MockResponse.problem(401, 'Token inválido o expirado.');
     return MockResponse.json({
       'items': [
-        for (final p in mockPropertyOptions) {'id': p.$1, 'code': p.$2, 'name': p.$3, 'is_active': true},
+        for (final (i, p) in mockPropertyOptions.indexed)
+          if (who.$3 != 'owner' || i < 3) _propertyJson(i, p),
       ],
       'next_cursor': null,
     });
+  }
+
+  static const _propertyFacts = [
+    ('house', null, 3, 2, 6, 'Escazú'),
+    ('apartment', 'Torre Olivo', 2, 2, 4, 'Santa Ana'),
+    ('house', null, 4, 3, 8, 'Ciudad Colón'),
+    ('apartment', null, 1, 1, 2, 'Barrio Escalante'),
+    ('house', null, 3, 2, 6, 'Curridabat'),
+    ('house', null, 2, 1, 4, 'Mora'),
+  ];
+
+  Map<String, dynamic> _propertyJson(int i, (String, String, String) p) {
+    final f = _propertyFacts[i % _propertyFacts.length];
+    return {
+      'id': p.$1, 'code': p.$2, 'name': p.$3, 'is_active': true, 'type': f.$1, 'building_name': f.$2,
+      'address': mockPropertyAddress(p.$2), 'zone': f.$6, 'bedrooms': f.$3, 'bathrooms': f.$4, 'max_guests': f.$5,
+      'has_access_info': true,
+      'assigned': [
+        {'user_id': 'u-ana', 'full_name': 'Ana López'},
+        if (i.isEven) {'user_id': 'u-luis', 'full_name': 'Luis Pérez'},
+      ],
+    };
   }
 
   MockResponse assets(MockRequest req) {
