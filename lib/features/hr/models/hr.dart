@@ -85,6 +85,8 @@ class AttendanceRecord {
     this.editReason,
     this.late = false,
     this.offSchedule = false,
+    this.inPhotoFileId,
+    this.outPhotoFileId,
   });
 
   factory AttendanceRecord.fromJson(Map<String, dynamic> j) => AttendanceRecord(
@@ -101,6 +103,8 @@ class AttendanceRecord {
     editReason: _sn(j['edit_reason']),
     late: _b(j['late']),
     offSchedule: _b(j['off_schedule']),
+    inPhotoFileId: _sn(j['in_photo_file_id']),
+    outPhotoFileId: _sn(j['out_photo_file_id']),
   );
 
   final String id;
@@ -118,6 +122,10 @@ class AttendanceRecord {
   final String? editReason;
   final bool late;
   final bool offSchedule;
+
+  /// Selfie al marcar entrada / salida (si se tomó).
+  final String? inPhotoFileId;
+  final String? outPhotoFileId;
 
   bool get open => clockOut == null;
   bool get manual => source == 'manual';

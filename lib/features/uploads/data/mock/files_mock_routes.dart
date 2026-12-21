@@ -74,6 +74,11 @@ void registerFilesMockRoutes(MockBackend backend) {
       }
       return const MockResponse(200);
     })
+    ..on('GET', '/files/{id}/url', (req) {
+      final id = req.pathParams['id']!;
+      if (!ready.contains(id)) return MockResponse.problem(404, 'Archivo no encontrado.');
+      return MockResponse.json({'url': mockFileLocalPaths[id] ?? 'https://picsum.photos/seed/$id/800/600'});
+    })
     ..on('POST', '/files/{id}/confirm', (req) {
       final id = req.pathParams['id']!;
       final file = pending.remove(id);

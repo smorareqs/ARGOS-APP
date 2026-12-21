@@ -6,6 +6,7 @@ import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
 import 'package:argos_app/features/hr/presentation/widgets/hr_widgets.dart';
+import 'package:argos_app/features/hr/presentation/widgets/punch_selfies.dart';
 import 'package:argos_app/features/tickets/presentation/widgets/draft_photos.dart';
 import 'package:argos_app/features/uploads/data/repositories/upload_queue.dart';
 import 'package:argos_app/features/uploads/models/pending_upload.dart';
@@ -453,6 +454,10 @@ class _HistoryRow extends StatelessWidget {
                 if (r.editReason != null) ...[
                   const SizedBox(height: 4),
                   Text('Nota de RRHH: ${r.editReason}', style: CustomTypography.bodySmall),
+                ],
+                if (r.inPhotoFileId != null || r.outPhotoFileId != null) ...[
+                  const SizedBox(height: 8),
+                  PunchSelfies(record: r),
                 ],
               ],
             ),

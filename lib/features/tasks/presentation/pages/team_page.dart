@@ -1,6 +1,7 @@
 import 'package:argos_app/core/utils/date_labels.dart';
 import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
+import 'package:argos_app/features/hr/presentation/widgets/punch_selfies.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/tasks/presentation/providers/agenda_providers.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/agenda_task_card.dart';
@@ -206,13 +207,25 @@ class _Punch extends StatelessWidget {
         : last != null
         ? (CustomColors.textSecondary, 'Salió ${hm(last.clockOut!)}')
         : (CustomColors.textMuted, 'Sin marcar entrada');
+    final shown = open ?? last;
     return Padding(
       padding: const EdgeInsets.only(top: 2),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
-          const SizedBox(width: 6),
-          Text(text, style: CustomTypography.bodySmall.copyWith(color: color)),
+          Row(
+            children: [
+              Container(width: 7, height: 7, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+              const SizedBox(width: 6),
+              Text(text, style: CustomTypography.bodySmall.copyWith(color: color)),
+            ],
+          ),
+          if (shown != null && (shown.inPhotoFileId != null || shown.outPhotoFileId != null))
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: PunchSelfies(record: shown, size: 34),
+            ),
         ],
       ),
     );

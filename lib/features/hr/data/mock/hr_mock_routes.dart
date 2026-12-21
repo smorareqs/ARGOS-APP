@@ -37,6 +37,8 @@ class _Punch {
   DateTime? clockOut;
   double? lat;
   double? lng;
+  String? inPhoto;
+  String? outPhoto;
 
   int? get minutes => clockOut?.difference(clockIn).inMinutes;
 }
@@ -87,6 +89,8 @@ class _MockHr {
     'clock_out_at': p.clockOut?.toUtc().toIso8601String(),
     'in_lat': p.lat,
     'in_lng': p.lng,
+    'in_photo_file_id': p.inPhoto,
+    'out_photo_file_id': p.outPhoto,
     'source': 'app',
     'autoclosed': false,
     'edit_reason': null,
@@ -134,12 +138,14 @@ class _MockHr {
     final now = _now();
     if (entering) {
       if (open != null) return MockResponse.problem(409, 'Ya marcaste tu entrada.');
-      final p = _Punch('att-${who.$1}-${_seq++}', who.$1, who.$2, now, lat: lat.toDouble(), lng: lng.toDouble());
+      final p = _Punch('att-${who.$1}-${_seq++}', who.$1, who.$2, now, lat: lat.toDouble(), lng: lng.toDouble())
+        ..inPhoto = b['photo_file_id'] as String?;
       list.add(p);
       return MockResponse.json(_json(p), status: 201);
     }
     if (open == null) return MockResponse.problem(409, 'No tienes una entrada abierta. Marca tu entrada primero.');
     open.clockOut = now.isBefore(open.clockIn) ? open.clockIn : now;
+    open.outPhoto = b['photo_file_id'] as String? ?? open.outPhoto;
     return MockResponse.json(_json(open));
   }
 
