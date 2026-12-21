@@ -98,6 +98,9 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _controller?.dispose();
+    // La app es de fondo claro: al salir de la cámara la barra de estado
+    // vuelve a iconos oscuros (si no, en iPhone quedaba blanca e invisible).
+    SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark);
     super.dispose();
   }
 
