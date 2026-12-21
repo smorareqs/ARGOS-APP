@@ -39,13 +39,20 @@ abstract final class AppTheme {
           vertical: CustomDimensions.spacingSm,
         ),
       ),
+      // Mensajes cortos (toasts): flotantes, verde azulado y redondeados.
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: CustomColors.primary,
+        contentTextStyle: CustomTypography.bodySmall.copyWith(color: CustomColors.onPrimary),
+        actionTextColor: CustomColors.secondary,
+        elevation: 6,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(CustomDimensions.radiusField)),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: CustomColors.primary,
         foregroundColor: CustomColors.onPrimary,
         elevation: 0,
-        titleTextStyle: CustomTypography.titleMedium.copyWith(
-          color: CustomColors.onPrimary,
-        ),
+        titleTextStyle: CustomTypography.titleMedium.copyWith(color: CustomColors.onPrimary),
       ),
     );
   }

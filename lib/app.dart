@@ -9,6 +9,7 @@ import 'package:argos_app/core/theme/app_theme.dart';
 import 'package:argos_app/features/notifications/models/app_notification.dart';
 import 'package:argos_app/features/notifications/presentation/providers/inbox_controller.dart';
 import 'package:argos_app/features/uploads/presentation/providers/upload_providers.dart';
+import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -41,29 +42,27 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
     final route = n.appRoute;
     final messenger = appMessengerKey.currentState;
     if (messenger == null) return;
+    final canOpen = route != null && isAppRouteAvailable(route);
+    void open() {
+      messenger.hideCurrentSnackBar();
+      ref.read(inboxProvider.notifier).markRead(n.id);
+      ref.read(appRouterProvider).push(route == '/alerts' ? '/notifications' : route!);
+    }
+
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 5),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(n.title, style: const TextStyle(fontWeight: FontWeight.bold)),
-              if (n.body.isNotEmpty) Text(n.body, maxLines: 2, overflow: TextOverflow.ellipsis),
-            ],
+          backgroundColor: CustomColors.surface,
+          elevation: 8,
+          padding: EdgeInsets.zero,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(CustomDimensions.radiusCard),
+            side: const BorderSide(color: CustomColors.border),
           ),
-          action: route == null || !isAppRouteAvailable(route)
-              ? null
-              : SnackBarAction(
-                  label: 'Ver',
-                  onPressed: () {
-                    ref.read(inboxProvider.notifier).markRead(n.id);
-                    ref.read(appRouterProvider).push(route == '/alerts' ? '/notifications' : route);
-                  },
-                ),
+          content: _ArrivalCard(notification: n, onOpen: canOpen ? open : null),
         ),
       );
   }
@@ -85,6 +84,73 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
       theme: AppTheme.light,
       scaffoldMessengerKey: appMessengerKey,
       routerConfig: router,
+    );
+  }
+}
+
+/// Aviso que llega con la app abierta: tarjeta clara con el estilo de ARGOS.
+class _ArrivalCard extends StatelessWidget {
+  const _ArrivalCard({required this.notification, this.onOpen});
+
+  final AppNotification notification;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final n = notification;
+    return InkWell(
+      onTap: onOpen,
+      borderRadius: BorderRadius.circular(CustomDimensions.radiusCard),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 14, 12, 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: const BoxDecoration(color: CustomColors.tealWashed, shape: BoxShape.circle),
+              child: Icon(n.icon, size: 20, color: CustomColors.primary),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(n.title, style: CustomTypography.cardTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  if (n.body.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      n.body,
+                      style: CustomTypography.bodySmall.copyWith(color: CustomColors.textBody, height: 1.35),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            if (onOpen != null) ...[
+              const SizedBox(width: 10),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: CustomColors.primary,
+                  borderRadius: BorderRadius.circular(CustomDimensions.radiusPill),
+                ),
+                child: Text(
+                  'Ver',
+                  style: CustomTypography.verdana(
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                    color: CustomColors.onPrimary,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }
