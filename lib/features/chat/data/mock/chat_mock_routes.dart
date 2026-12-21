@@ -1,6 +1,7 @@
 import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:argos_app/core/realtime/realtime_client.dart';
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
+import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
 /// Rutas simuladas de la fase 6: chat del equipo y con huéspedes
 /// (`/chat/*`), chat del huésped (`/guest/chat*`) y código de la puerta
@@ -339,7 +340,7 @@ class _MockChat {
       who.$2,
       _now(),
       body: body.isEmpty ? null : body,
-      fileUrl: fileId == null ? null : 'https://picsum.photos/seed/$fileId/800/600',
+      fileUrl: fileId == null ? null : mockFileLocalPaths[fileId] ?? 'https://picsum.photos/seed/$fileId/800/600',
     );
     _msgs.add(m);
     c.lastRead[who.$1] = m.at;

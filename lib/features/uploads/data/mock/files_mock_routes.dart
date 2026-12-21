@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:uuid/uuid.dart';
 
@@ -16,6 +18,10 @@ class MockStoredFile {
 /// Archivos confirmados por id, para que las demás rutas simuladas (p. ej.
 /// las fotos del checklist) los vean como el backend real.
 final mockStoredFiles = <String, MockStoredFile>{};
+
+/// Copia local de lo que se "subió" al almacenamiento simulado, por id, para
+/// que el chat simulado muestre la foto real que se tomó.
+final mockFileLocalPaths = <String, String>{};
 
 /// Rutas simuladas del servicio de archivos (fase01 §3.8): presign, subida
 /// directa al "almacenamiento" y confirm. La subida tarda un poco para que
@@ -53,6 +59,18 @@ void registerFilesMockRoutes(MockBackend backend) {
       final id = req.pathParams['id']!;
       if (!pending.containsKey(id)) {
         return MockResponse.problem(403, 'URL prefirmada vencida.');
+      }
+      final data = req.body;
+      if (data is Stream<List<int>>) {
+        try {
+          final bytes = <int>[];
+          await for (final chunk in data) {
+            bytes.addAll(chunk);
+          }
+          final dir = Directory('${Directory.systemTemp.path}/argos-mock-files')..createSync(recursive: true);
+          final file = File('${dir.path}/$id.jpg')..writeAsBytesSync(bytes);
+          mockFileLocalPaths[id] = file.path;
+        } catch (_) {}
       }
       return const MockResponse(200);
     })
