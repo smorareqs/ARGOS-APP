@@ -213,6 +213,12 @@ class _MockAuthApi {
   final _revokedSessions = <String>{};
   final _sessions = <String, _DeviceSession>{};
 
+  /// Contraseñas cambiadas en esta ejecución (correo → nueva). Viven en
+  /// memoria: al cerrar la app por completo todas vuelven a [mockDemoPassword].
+  final _passwords = <String, String>{};
+
+  String _passwordOf(String email) => _passwords[email] ?? mockDemoPassword;
+
   // ── Endpoints ──────────────────────────────────────────
 
   MockResponse login(MockRequest request) {
@@ -229,7 +235,7 @@ class _MockAuthApi {
       );
     }
     final user = _users[email];
-    if (user == null || password != mockDemoPassword) {
+    if (user == null || password != _passwordOf(email)) {
       _failedLogins[email] = (_failedLogins[email] ?? 0) + 1;
       return MockResponse.problem(401, 'Correo o contraseña incorrectos.');
     }
@@ -334,6 +340,9 @@ class _MockAuthApi {
         'timezone': 'America/Guatemala',
         'currency': 'GTQ',
         'features': tenant.features,
+        // Garrent tiene el pago vencido para ver el aviso de quien paga.
+        'billing_status': tenant.id == _garrent.id ? 'past_due' : 'active',
+        'read_only': false,
       },
       'role': {'key': roleKey, 'name': _roleNames[roleKey]},
       'permissions': _rolePermissions[roleKey],
@@ -421,15 +430,18 @@ class _MockAuthApi {
     final auth = _authenticate(request);
     if (auth == null) return _invalidToken();
     final body = request.json;
-    if (body['current_password'] != mockDemoPassword) {
+    final email = auth.$1.email;
+    if (body['current_password'] != _passwordOf(email)) {
       return MockResponse.problem(422, 'La contraseña actual no es correcta.');
     }
-    if ('${body['new_password'] ?? ''}'.length < 8) {
+    final next = '${body['new_password'] ?? ''}';
+    if (next.length < 8) {
       return MockResponse.problem(
         422,
         'La nueva contraseña debe tener al menos 8 caracteres.',
       );
     }
+    _passwords[email] = next;
     return MockResponse.noContent();
   }
 
@@ -456,7 +468,7 @@ class _MockAuthApi {
     final password = '${body['password'] ?? ''}';
     var user = _users[invitation.email];
     if (user != null) {
-      if (password != mockDemoPassword) {
+      if (password != _passwordOf(invitation.email)) {
         return MockResponse.problem(401, 'Correo o contraseña incorrectos.');
       }
     } else {

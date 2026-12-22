@@ -1,3 +1,4 @@
+import 'package:design_system/atoms/argos_logo.dart';
 import 'package:design_system/atoms/dark_text_field.dart';
 import 'package:design_system/atoms/primary_button.dart';
 import 'package:design_system/tokens/custom_colors.dart';
@@ -27,6 +28,8 @@ class LoginPanel extends StatelessWidget {
     this.userKeyboardType = TextInputType.text,
     this.userAutofillHints,
     this.errorText,
+    this.secondaryLabel,
+    this.onSecondary,
   });
 
   final TextEditingController userController;
@@ -47,6 +50,10 @@ class LoginPanel extends StatelessWidget {
 
   /// Error del envío (p. ej. credenciales incorrectas), bajo el formulario.
   final String? errorText;
+
+  /// Enlace bajo el botón (p. ej. "Soy huésped, tengo un código").
+  final String? secondaryLabel;
+  final VoidCallback? onSecondary;
 
   @override
   Widget build(BuildContext context) {
@@ -94,57 +101,45 @@ class LoginPanel extends StatelessWidget {
   }
 
   Widget _brandBlock() {
+    // Con el teclado abierto queda poco alto: la marca se achica en vez de
+    // desbordarse.
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 36),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          // Símbolo — anillo blanco con halo dorado + punto dorado.
-          Container(
-            width: 78,
-            height: 78,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.85),
-                width: 3,
+      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 12),
+      child: Center(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Símbolo — la casa con greca, en blanco sobre el teal.
+              const ArgosLogo(
+                showWordmark: false,
+                size: 78,
+                color: Colors.white,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: CustomColors.secondary.withValues(alpha: 0.10),
-                  spreadRadius: 8,
+              const SizedBox(height: 26),
+              Padding(
+                padding: const EdgeInsets.only(left: 11),
+                child: Text(
+                  'ARGOS',
+                  style: CustomTypography.garamond(
+                    fontSize: 52,
+                    color: Colors.white,
+                  ).copyWith(letterSpacing: 11),
                 ),
-              ],
-            ),
-            alignment: Alignment.center,
-            child: Container(
-              width: 22,
-              height: 22,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: CustomColors.secondary,
               ),
-            ),
+              const SizedBox(height: 8),
+              Text(
+                'LIMPIEZA & MANTENIMIENTO',
+                style: CustomTypography.verdana(
+                  fontSize: 11.5,
+                  color: Colors.white.withValues(alpha: 0.55),
+                  letterSpacing: 1.5,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 26),
-          Padding(
-            padding: const EdgeInsets.only(left: 11),
-            child: Text(
-              'ARGOS',
-              style: CustomTypography.garamond(fontSize: 52, color: Colors.white)
-                  .copyWith(letterSpacing: 11),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'LIMPIEZA & MANTENIMIENTO',
-            style: CustomTypography.verdana(
-              fontSize: 11.5,
-              color: Colors.white.withValues(alpha: 0.55),
-              letterSpacing: 1.5,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -245,7 +240,20 @@ class LoginPanel extends StatelessWidget {
             trailingIcon: CustomIcons.arrowForward,
             onPressed: onSubmit,
           ),
-          const SizedBox(height: 14),
+          if (secondaryLabel != null) ...[
+            const SizedBox(height: 6),
+            Center(
+              child: TextButton(
+                onPressed: onSecondary,
+                style: TextButton.styleFrom(foregroundColor: CustomColors.secondary),
+                child: Text(
+                  secondaryLabel!,
+                  style: CustomTypography.verdana(fontSize: 13, color: CustomColors.secondary, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ] else
+            const SizedBox(height: 14),
           Text(
             footer,
             textAlign: TextAlign.center,

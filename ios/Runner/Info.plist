@@ -45,5 +45,24 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>ARGOS usa la cámara para las fotos de evidencia, de documentos y de incidencias.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>ARGOS guarda y adjunta fotos de evidencia.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>ARGOS registra tu ubicación al marcar entrada y al iniciar una tarea.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Entra a ARGOS con Face ID en lugar de tu contraseña.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.themis.argos</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>argos</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

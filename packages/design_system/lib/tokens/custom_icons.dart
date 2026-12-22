@@ -43,6 +43,10 @@ abstract final class CustomIcons {
   static const IconData reports = Icons.assessment_outlined;
   static const IconData more = Icons.more_horiz_rounded;
   static const IconData chat = Icons.chat_bubble_outline_rounded;
+  static const IconData send = Icons.send_rounded;
+  static const IconData forum = Icons.forum_outlined;
+  static const IconData muted = Icons.notifications_off_outlined;
+  static const IconData readOnly = Icons.lock_clock_outlined;
   static const IconData help = Icons.help_outline_rounded;
 
   // ── Sesión y cuenta ────────────────────────────────────
@@ -65,4 +69,47 @@ abstract final class CustomIcons {
   static const IconData property = Icons.home_outlined;
   static const IconData incident = Icons.warning_amber_rounded;
   static const IconData done = Icons.check_rounded;
+
+  // ── Fase 2: ejecución, fotos e inventario ──────────────
+  static const IconData camera = Icons.photo_camera_outlined;
+  static const IconData cameraSwitch = Icons.cameraswitch_outlined;
+  static const IconData flashOn = Icons.flash_on_rounded;
+  static const IconData flashOff = Icons.flash_off_rounded;
+  static const IconData flashAuto = Icons.flash_auto_rounded;
+  static const IconData photo = Icons.image_outlined;
+  static const IconData add = Icons.add_rounded;
+  static const IconData remove = Icons.remove_rounded;
+  static const IconData retry = Icons.replay_rounded;
+  static const IconData uploadQueued = Icons.cloud_queue_rounded;
+  static const IconData uploadDone = Icons.cloud_done_rounded;
+  static const IconData uploadError = Icons.cloud_off_rounded;
+  static const IconData compare = Icons.compare_rounded;
+  static const IconData clear = Icons.cancel_rounded;
+  static const IconData filter = Icons.tune_rounded;
+  static const IconData expand = Icons.expand_more_rounded;
+  static const IconData play = Icons.play_arrow_rounded;
+  static const IconData doneAll = Icons.done_all_rounded;
+  static const IconData pending = Icons.schedule_rounded;
+  static const IconData cancel = Icons.close_rounded;
+
+  // ── Agenda (B1–B3) ──
+  static const IconData cleaning = Icons.cleaning_services_outlined;
+  static const IconData inspection = Icons.fact_check_outlined;
+  static const IconData maintenance = Icons.handyman_outlined;
+  static const IconData directions = Icons.directions_outlined;
+  static const IconData notes = Icons.sticky_note_2_outlined;
+  static const IconData location = Icons.place_outlined;
+
+  // ── Fase 4: huéspedes, parqueos y seguridad ──
+  static const IconData parking = Icons.local_parking_rounded;
+  static const IconData car = Icons.directions_car_outlined;
+  static const IconData guest = Icons.badge_outlined;
+  static const IconData checkIn = Icons.login_rounded;
+  static const IconData checkOut = Icons.logout_rounded;
+  static const IconData deposit = Icons.payments_outlined;
+  static const IconData document = Icons.credit_card_outlined;
+  static const IconData calendar = Icons.calendar_month_outlined;
+  static const IconData people = Icons.group_outlined;
+  static const IconData phone = Icons.call_outlined;
+  static const IconData wifi = Icons.wifi_rounded;
 }

@@ -6,7 +6,7 @@ part of 'mock_routes.dart';
 // RiverpodGenerator
 // **************************************************************************
 
-String _$mockBackendHash() => r'a9f59fc82bc6102099f8d0a235cdafd340861f91';
+String _$mockBackendHash() => r'd75ef2046b0930a52458fbb5be4ac9166ed2cd0f';
 
 /// Backend simulado con las rutas de todas las features.
 ///

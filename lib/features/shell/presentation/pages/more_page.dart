@@ -1,13 +1,13 @@
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
+import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// C11 · Más (supervisor y admin). En la fase 1 solo lleva al perfil; las
-/// demás entradas (inventario, incidencias, inspecciones, chat, métricas de
-/// equipo) se agregan con sus fases.
+/// C11 · Más (supervisor y admin): perfil y accesos a las secciones que no
+/// caben en la barra inferior.
 class MorePage extends ConsumerWidget {
   const MorePage({super.key});
 
@@ -33,6 +33,62 @@ class MorePage extends ConsumerWidget {
               title: session.user.fullName,
               subtitle: 'Perfil · ${session.roleName}',
               onTap: () => context.push('/profile'),
+            ),
+          ),
+          const SizedBox(height: CustomDimensions.spacingLg),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                const ChatEntryTile(),
+                if (session.permissions.contains('inventory.read'))
+                  AppListTile(
+                    icon: CustomIcons.equipment,
+                    title: 'Inventario',
+                    subtitle: 'Mi custodia, sacar artículos y reposición',
+                    onTap: () => context.push('/inventory'),
+                  ),
+                if (session.can('maintenance.read'))
+                  AppListTile(
+                    icon: CustomIcons.tickets,
+                    title: 'Incidencias',
+                    subtitle: 'Reportadas en tus propiedades',
+                    onTap: () => context.push('/tickets'),
+                  ),
+                if (session.permissions.contains('metrics.team') || session.permissions.contains('metrics.all'))
+                  AppListTile(
+                    icon: CustomIcons.metrics,
+                    title: 'Métricas del equipo',
+                    subtitle: 'Ranking por rol, semana o mes',
+                    onTap: () => context.push('/metrics/team'),
+                  ),
+                if (session.permissions.contains('metrics.all'))
+                  AppListTile(
+                    icon: CustomIcons.reports,
+                    title: 'Reportes del mes',
+                    subtitle: 'Ocupación, limpiezas e incidencias por propiedad',
+                    onTap: () => context.push('/reports'),
+                  ),
+                if (session.permissions.contains('hr.attendance.own'))
+                  AppListTile(
+                    icon: CustomIcons.time,
+                    title: 'Mi asistencia',
+                    subtitle: 'Marcar entrada y salida',
+                    onTap: () => context.push('/attendance'),
+                  ),
+                AppListTile(
+                  icon: CustomIcons.notifications,
+                  title: 'Notificaciones',
+                  subtitle: 'Qué te llega al teléfono y al correo',
+                  onTap: () => context.push('/profile/notifications'),
+                ),
+                AppListTile(
+                  icon: CustomIcons.sync,
+                  title: 'Sincronización',
+                  subtitle: 'Fotos y cambios pendientes de enviar',
+                  onTap: () => context.push('/sync'),
+                ),
+              ],
             ),
           ),
         ],

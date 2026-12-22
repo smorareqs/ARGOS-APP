@@ -35,6 +35,7 @@ class TaskCard extends StatelessWidget {
     this.completedNote,
     this.accented = false,
     this.completed = false,
+    this.leading,
     this.onTap,
   });
 
@@ -61,6 +62,10 @@ class TaskCard extends StatelessWidget {
 
   /// Estilo finalizado — superficie suave, título tachado, atenuado.
   final bool completed;
+
+  /// Mosaico a la izquierda del título (p. ej. el [ObjectTile] del tipo de
+  /// tarea, coloreado como en el itinerario de la web).
+  final Widget? leading;
 
   final VoidCallback? onTap;
 
@@ -140,6 +145,10 @@ class TaskCard extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (leading != null) ...[
+          Opacity(opacity: completed ? 0.6 : 1, child: leading),
+          const SizedBox(width: 12),
+        ],
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

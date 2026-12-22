@@ -30,6 +30,13 @@ dependencies:
   connectivity_plus: ^7.3.2
   package_info_plus: ^9.0.1
   device_info_plus: ^12.4.0
+  google_fonts: ^6.2.1
+  camera: ">=0.11.2 <0.12.0"
+  image: ^4.13.1
+  geolocator: ^14.0.1
+  url_launcher: ^6.3.2
+  firebase_core: ^5.1.0
+  firebase_messaging: ^17.0.1
 
 dev_dependencies:
   flutter_test:
@@ -38,7 +45,10 @@ dev_dependencies:
   build_runner: ^2.4.15
   riverpod_generator: ^2.6.5
   drift_dev: ^2.25.0
-  google_fonts: ^6.2.1
 
 flutter:
   uses-material-design: true
+
+  # Fotos de ejemplo para el catálogo de componentes (solo pruebas).
+  assets:
+    - assets/demo/

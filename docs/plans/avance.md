@@ -9,9 +9,9 @@ planes por fase están en esta carpeta.
 | Fase | Documento | Estado | Notas |
 | --- | --- | --- | --- |
 | 1 | [fase01.md](fase01.md) | En curso | Backend y web hechos (2026-11-21); falta la app de B y dos pendientes de A |
-| 2 | [fase02.md](fase02.md) | En curso | Parte de A hecha (2026-11-21); faltan tareas e inventario de B |
-| 3 | [fase03.md](fase03.md) | En curso | Parte de A hecha (2026-11-22); faltan notificaciones y la app de B |
-| 4 | [fase04.md](fase04.md) | En curso | Parte de A hecha (2026-11-22); faltan acceso de huéspedes, seguridad, parqueos, áreas comunes y la app de B |
+| 2 | [fase02.md](fase02.md) | Hecha | A (2026-11-21) y B (2026-11-26): tareas, inventario y la app de ejecución |
+| 3 | [fase03.md](fase03.md) | Hecha | A (2026-11-22) y B (2026-11-26): avisos, push, tiempo real e incidencias en la app |
+| 4 | [fase04.md](fase04.md) | Hecha | A (2026-11-22) y B (2026-11-26): reservas y web; huéspedes, seguridad, parqueos, áreas comunes y la app |
 | 5 | [fase05.md](fase05.md) | En curso | Parte de A hecha (2026-11-23): nómina y disciplina; faltan asistencia, métricas, incentivos y la app de B |
 | 6 | [fase06.md](fase06.md) | En curso | Parte de A hecha (2026-11-23): facturación, claves API, reservas del sitio, aislamiento, límites, OpenAPI; faltan chat, cerraduras, retención y la app de B |
 
@@ -298,6 +298,20 @@ Contratos que la web asume y que faltan en los fase0N.md (revisar al construir e
 * [A] Pendiente en web: fichas completas W-C2 (propiedad) y W-D2 (colaborador), W-C3
   edificios, W-C4 plantillas de checklist, W-M1 chat, W-P1–P4 plataforma e importación CSV de
   artículos. La facturación (W-O4) muestra datos de muestra hasta la fase 6.
+
+### 2026-11-21
+
+* [B] Entorno de desarrollo de la app en Windows: Flutter 3.35.7 (la 3.50 no es compatible con Gradle 8.12 / AGP 8.9.1 del proyecto) y JDK 17 (el Java 25 de Android Studio no sirve para Gradle 8.12). Guía en [`../DESARROLLO.md`](../DESARROLLO.md).
+* [B] `.vscode/launch.json` con dos configuraciones (datos de prueba con `ARGOS_MOCK=true` y backend local) y `usesCleartextTraffic` solo en el manifest de debug para hablar con el backend local por http desde el emulador.
+* [B] Pruebas en verde (63 de la app y 9 del design system). EB Garamond empaquetada en `packages/design_system/assets/fonts` (OFL): la app ya no descarga fuentes.
+* [B] Design system de fases 1 y 2 completo: NumberStepper, AppCheckbox (32 dp), PhotoThumb, SearchField, FilterChips, PhotoGrid, ChecklistItemRow, BeforeAfterPair, QuantityRow, TimelineItem y DetailScaffold (+ DetailBanner). Catálogo para verlos en Perfil › "Catálogo de componentes" (solo con `ARGOS_MOCK` o en depuración).
+* [B] Cámara integrada (B5): obturador de 72 dp, flash, cambio de cámara, miniaturas y guía "antes". Fotos a 1600 px, JPEG 80, marca de agua con fecha, hora y código de propiedad.
+* [B] Cola `pending_uploads` (Drift v3) con presign → subida → confirm (fase01 §3.8), reintento con espera creciente (15 s a 30 min), y rutas simuladas de `/files`. Por ahora sube con la app abierta; falta decidir el trabajo en segundo plano (`workmanager`) por la rotación del refresh token.
+* [B] Contrato de auth revisado contra `internal/api/v1/auth.go`: coincide; se corrigió `device.name` (ya no se manda `null`).
+* [B] Para A: la app acepta en `presign-upload` tanto `{file_id, upload_url, method: "PUT", headers}` como un POST prefirmado de S3 con `fields`. Falta en el backend: `/files/*`, `/auth/sessions`, `/auth/password/change` e invitaciones (la app los usa del mock).
+* [B] Logo oficial (casa con greca, mismo trazo que `ARGOS-WEB/public/brand`) en `ArgosLogo`, la pantalla de acceso, el ícono adaptativo de Android y la pantalla de arranque. La app se llama "ARGOS" en el teléfono.
+* [B] B1 "Hoy" con datos simulados: resumen en la cabecera, semana, filtros, TaskCard por tarea (la en progreso arriba con acento), deslizar para actualizar, estado vacío y copia sin conexión (tabla `api_cache`, Drift v4). Tocar una tarea abre una primera versión de B3 con DetailScaffold. Contrato supuesto: `GET /tasks?date=` → `{items: [...]}` con `property {id, code, name, address}` y `checklist {done, total}` (para A). La tarjeta de asistencia queda para la fase 5.
+* [B] Pendiente por decidir: subida de fotos en segundo plano con `workmanager` (riesgo de rotación del refresh token).
 
 
 ### 2026-11-21
@@ -664,6 +678,117 @@ Maps SDK restringida a la app (la del navegador está restringida por dominio).
   visuales con el objeto de cada categoría; nueve íconos con volumen de activos. El mapa del Inicio
   ya no gira al seleccionar una propiedad.
 
+### 2026-11-26
+
+* [B] **Fase 2 en el backend: tareas e inventario.** Migración `0003_tasks_inventory` (tareas, checklist,
+  eventos, bodegas, artículos, existencias, movimientos, custodia, diferencias, reposiciones y consumos).
+  `/tasks` (lista, detalle, crear, reprogramar, validar, devolver, cancelar, generar de reservas,
+  iniciar con GPS, checklist, insumos, cerrar con conciliación) e `/inventory` (resumen, mi inventario,
+  artículos, bodegas, movimientos, devolver custodia, diferencias, reposiciones). Trabajo
+  `mark_late_tasks` cada 5 min. Las limpiezas de salida se crean solas con cada reserva confirmada.
+  Semilla de dos semanas de itinerario. Contratos de la web respetados (`done`/`returned`).
+* [B] Decisiones: al cerrar, cada artículo en custodia se declara como *devuelto*, *consumido* o *me
+  quedo* (para la siguiente tarea); lo que falta sale de la custodia y abre una diferencia. Blancos y
+  llaves se devuelven, no se consumen. Cerrar exige checklist completo y las fotos pedidas (antes y
+  después donde aplica).
+* [B] **Fase 2 en la app.** Modelos con la forma real del backend (`TaskRead`, `TaskDetail`), cola de
+  cambios sin conexión (`pending_actions`, Drift v5) que se envía en orden al volver la red y espera
+  a que suban las fotos antes de cerrar. Lo hecho sin red se ve al instante y la tarjeta dice "Por
+  enviar" / "Lista para cerrar".
+* [B] Pantallas: B3 detalle (cómo llegar, acceso 30 s, reserva, notas, avance, insumos, diferencias,
+  línea de tiempo), B4 ejecución por secciones (cronómetro, avance, fotos con estado de subida, antes
+  y después con la foto "antes" de guía, notas por punto, mantener presionada la sección para
+  marcarla), B6 insumos, B7 cierre con requisitos y conciliación, B8 cerrada, B9–B11 inventario
+  (custodia, sacar artículos, pedir reposición), C1 equipo del día, C2 reasignar/reprogramar, C3
+  validar o devolver con motivo, C11 con Inventario y Sincronización, y Sincronización con lo
+  pendiente (reintentar o descartar). La pestaña Semana usa la misma vista de Hoy con su tira de días.
+* [B] Pruebas en verde (70 de la app). Pendiente para Chris: probar GPS y cámara en el teléfono.
+* [B] **Fase 3 en el backend: avisos.** Migración `0005_notifications` (avisos y preferencias). Los eventos
+  de tareas, inventario, incidencias, preventivos, alertas, reservas del sitio, nómina y disciplina se
+  vuelven avisos en la misma transacción del cambio (bandeja + push + correo `notification`, según
+  preferencias; `task_assigned` y `checkout_alarm` no se apagan). API: `GET /notifications`
+  (`unread`, `cursor`), `POST /notifications/{id}/read`, `POST /notifications/read-all`,
+  `GET/PUT /notifications/preferences`, `POST /devices` y `DELETE /devices/{token}`. Trabajos
+  `send_push` (FCM HTTP v1 con `ARGOS_FCM_CREDENTIALS`; sin ella solo log; borra tokens caducados) y
+  `task_reminders` (cada 5 min, 30 min antes, una vez por tarea).
+* [B] **Tiempo real para la web y la app** (lo reutiliza el chat): `GET /api/v1/ws?token=<access>`
+  (WebSocket). Mensajes `{type, data}`: `hello`, `notification` (el `NotificationRead` nuevo) y
+  `notification.read` (`{id}` o `{all: true}`). Viaja por `NOTIFY argos_realtime`, así funciona con
+  varias réplicas. **Para A:** la campana de la web puede escuchar este socket en lugar de recargar.
+  `realtime.Publish(ctx, q, tenantID, users, type, data)` sirve para cualquier módulo.
+* [B] **Fase 3 en la app.** B16/C4 avisos (Nuevas/Todas, por día, deslizar para leer, "Marcar todas",
+  insignia en la pestaña; supervisión ve arriba el panel de alertas con "Reconocer"), aviso en pantalla
+  cuando llega uno con la app abierta, preferencias por tipo (push y correo). Push con
+  `firebase_messaging`: se registra el teléfono al entrar y se quita al cerrar sesión; tocar el push
+  abre `data.app_route` (también desde la app cerrada o bloqueada). B12 reportar incidencia (propiedad,
+  equipo, urgencia, fotos que suben mientras se escribe), B13 mis tickets, B14 detalle con iniciar y
+  resolver (qué se hizo, costo, fotos, equipo funcionando). "¿Encontraste algún daño?" en B6.
+* [B] Decisión: la configuración de Firebase de la app va por `--dart-define` (`ARGOS_FIREBASE_API_KEY`,
+  `ARGOS_FIREBASE_APP_ID`, `ARGOS_FIREBASE_SENDER_ID`, `ARGOS_FIREBASE_PROJECT_ID`), sin
+  `google-services.json` en el repo; sin ella la app funciona sin push. `minSdk` 24.
+* [B] Pruebas en verde: integración del backend (bandeja, socket, push con token caducado,
+  preferencias, recordatorios) y 75 de la app. Pendiente para Chris: probar el push en un teléfono real
+  con el proyecto de Firebase.
+* [B] **Fase 4 en el backend: huéspedes, parqueos, áreas comunes y seguridad.** Migración
+  `0007_guest_parking_areas` (accesos de huésped, alarmas, espacios y asignaciones de parqueo, áreas y sus
+  reservas). Módulos `guestaccess` (enlace mágico y código XXXX-XXXX con hash, vence a la salida + 24 h,
+  JWT de tipo `guest`, 10 intentos por minuto por IP), `parking` (choque de fechas con `EXCLUDE`, la salida
+  es exclusiva; mueve o borra la asignación si la reserva cambia), `sharedareas` (capacidad por personas,
+  bloques por día, anticipación del huésped, cancelar hasta 1 h antes) y `securityops` (alarma 30 min
+  antes y a la hora exacta en la zona de la empresa, push a seguridad, escala a alerta a los 60 min;
+  "atendida" cierra las dos). Rutas `/guest/*`, `/parking/*`, `/shared-areas/*`, `/security/*` y
+  `/reservations/in-house`. Semilla con huéspedes de prueba: `HUESPED-GAR` (ana.gomez@correo.sv) y
+  `HUESPED-CST` (tomas.reyes@correo.sv). OpenAPI y `operacion.md` al día.
+* [B] **Fase 4 en la app.** Modo huésped aparte de la sesión del personal (A9 por código o enlace
+  `argos://guest?token=`, sesión guardada hasta el vencimiento): F1 Mi reserva (cambia antes, durante y
+  después), F3–F5 áreas comunes con horarios y lugares libres, F6 mi parqueo, F7 reportar un problema, F9
+  ayuda. Seguridad: D1 tablero (contadores, búsqueda por nombre o placa, salidas con su alarma, llegadas,
+  hospedados por edificio, áreas y parqueos), D2 alarmas con "Marcar atendida" y nota (se recarga por tiempo
+  real), D3 ficha sin documentos ni contacto, pestaña de áreas del día. Supervisor: C5 reservas
+  (llegadas, salidas, hospedados, próximas), C6 detalle con check-in/check-out según el estado y lo que
+  falta, C7 registro de huésped (reutiliza al ya registrado por documento), C8 foto del documento frente y
+  reverso con marco de encuadre en la cámara, C9 depósito (recibir, devolver, retener), asignar parqueo y
+  C10 inspección con fotos por área y hallazgos (cargo al depósito, incidencia).
+* [B] Pruebas en verde: integración del backend (`TestGuestParkingAreasAndSecurity`) y 88 de la app (flujo
+  completo del huésped desde el login, check-in con registro y depósito, alarmas, parqueo y las pantallas a
+  390 px). Pendiente: ofrecer la inspección `pre_arrival` con las fotos "después" al validar una limpieza
+  ligada a reserva (hoy se hace desde C6).
+* [B] **Fase 5 en el backend: asistencia, métricas, metas e incentivos.** Migración
+  `0009_attendance_metrics` (marcas con entrada abierta única, `performance_snapshots`, `goals`,
+  `incentive_awards`). Asistencia: `POST /attendance/clock-in` y `/clock-out` con GPS obligatorio y selfie
+  opcional, `GET /attendance/me?month=` (horario, tardanzas, fuera de horario), `GET /attendance/day` (C1,
+  también para supervisión), alta y corrección manual de RRHH. Trabajo `attendance_autoclose` (cada 15 min,
+  cierra a las 16 h y avisa). Métricas: `/metrics/me`, `/metrics/team`, `/metrics/board`, `/metrics/report`
+  (E3: ocupación, limpiezas, tickets y por propiedad) y metas con incentivos (`/metrics/goals`,
+  `/metrics/incentives`, `decide`); `performance_snapshot` diario e `incentive_evaluation`. La nómina de A
+  ya toma las horas de la asistencia (`attendance_source=attendance`). La semilla trae dos meses de marcas,
+  3 metas y 1 incentivo pendiente. **Para A:** en la web ya están apagados los mocks de `attendance` y
+  `metrics`.
+* [B] **Fase 5 en la app.** B15 asistencia (hora en vivo, horario del día, botón grande de entrada/salida
+  con GPS y selfie opcional, resumen del mes, tardanzas e historial), B19 mis métricas (semana/mes,
+  tendencia, puesto en mi rol, metas), métricas del equipo para supervisión, E3 reportes del mes para el
+  propietario (su pestaña), B20 mis boletas (última boleta, detalle de ingresos y descuentos, PDF firmado),
+  B21 disciplina con "Confirmo que la recibí" y comentario opcional, y en C1 quién ya marcó hoy. Entradas
+  desde Perfil ("Mi trabajo") y Más.
+* [B] Pruebas en verde: integración del backend (`TestAttendanceFlow`, `TestMetricsGoalsAndIncentives`,
+  nómina con asistencia) y 98 de la app. Pendiente para Chris: marcar entrada con el GPS y la cámara del
+  teléfono y abrir el PDF de una boleta real.
+* [B] **Fase 6 en el backend: chat, cerraduras y retención.** Migración `0010_chat_locks` (conversaciones,
+  participantes, mensajes, cerraduras y códigos cifrados). Chat del equipo (1:1 y grupos, silenciar,
+  fotos `chat/image`) y con el huésped: la conversación se crea al confirmar la reserva si la empresa tiene
+  `guest_chat` y se archiva 24 h después de la salida (`chat_archive`). Cerraduras con un proveedor simulado
+  (Nexxt queda pendiente de su API): el código se programa al confirmar (de la llegada a la salida + 2 h),
+  se rehace si cambian las fechas y se revoca al cancelar o salir; el huésped lo ve 24 h antes. Retención
+  (evidencias 24 meses, avisos leídos 180 días, trabajos 30/90 días) y `worker_stats` cada 5 min en el log.
+* [B] **Fase 6 en la app.** B22 chat (Equipo/Huéspedes, no leídos, búsqueda, "Nueva" para 1:1 o grupo),
+  B23 conversación (burbujas por día, se envía al instante y se puede reintentar, foto con la cámara,
+  cargar anteriores, silenciar, archivada en solo lectura; tiempo real más un sondeo cada 20 s), F8 chat
+  del huésped (solo texto, sondeo cada 10 s), F1 código de la puerta en "Mi reserva" y aviso de solo
+  lectura o de pago vencido arriba de las pestañas. Entradas al chat en Más y Perfil con los no leídos.
+* [B] Pruebas en verde: integración del backend (`TestChatInternalAndGuest`, `TestLocksAndRetention`) y
+  109 de la app. Pendiente para Chris: chat entre dos teléfonos, push de un mensaje, foto en el chat y el
+  código de la puerta con la reserva de prueba.
+
 ### 2026-12-06 · Fase 7 (ajustes tras la demo)
 
 * [A] **Roles y áreas.** Roles de sistema **Ama de llaves** (`housekeeper`) y **Jefe de
@@ -754,3 +879,23 @@ Para B:
 * **Notificaciones:** `roster.planned` con `RosterPlannedEvent{From, To, EmployeeIDs,
   RecipientUserIDs}` ("Tu horario de la semana cambió"); sale al armar días y al copiar una semana.
 
+### 2026-12-20
+
+* [B] **Vuelta visual de la web llevada a la app.** El design system suma `CustomTints` (los mismos
+  pares fondo/tinta de `TYPE_META` y `CATEGORY_META` de la web), `ObjectTile` (mosaico con volumen,
+  versión móvil de `app-dim-icon`), `TintLabel` y `LevelGauge` (existencia contra mínimo con estado
+  Bien / Bajo mínimo / Sin existencia). `TaskCard` acepta `leading`.
+* [B] Itinerario y equipo: cada tarea lleva el mosaico de su tipo con el color de la web (salida,
+  profunda, repaso, inspección, mantenimiento). Incidencias: el objeto y color de la categoría del
+  activo (`asset_category`, que el backend ya mandaba). Inventario: custodia, sacar artículos y pedir
+  reposición con el objeto de cada categoría; reposición muestra el nivel contra el mínimo.
+* [B] Sin cambios en la app: `pins[].type/building` y `GET /client-config` (la app no dibuja el mapa
+  del Inicio; para un mapa nativo hace falta una clave de Maps SDK restringida a la app).
+* [B] 2026-12-20 · **Mis propiedades del propietario** (antes "próxima versión"): resumen (propiedades,
+  ocupación del mes, hospedadas hoy, incidencias abiertas), una tarjeta por propiedad con quién está
+  hospedado o la próxima llegada, y ficha (`/owner/properties/:id`) con datos, el mes, próximas reservas
+  e incidencias. Usa `GET /properties` (el backend ya limita a las suyas), `/reservations`, `/tickets` y
+  `/metrics/report`.
+* [B] 2026-12-20 · **Semana rehecha como vista de planificación**: navegar entre semanas (flechas o
+  deslizar), resumen (tareas, horas, terminadas, validadas y el tipo que más se repite), carga por día con
+  los colores de cada tipo y la agenda de lunes a domingo en una sola lista compacta. Hoy queda igual.

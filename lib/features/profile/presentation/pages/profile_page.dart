@@ -1,17 +1,20 @@
+import 'package:argos_app/core/config/app_config.dart';
 import 'package:argos_app/core/device/device_identity.dart';
 import 'package:argos_app/features/auth/models/quick_unlock.dart';
 import 'package:argos_app/features/auth/models/session.dart';
 import 'package:argos_app/features/auth/presentation/providers/account_providers.dart';
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
+import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
 import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// B17 · Perfil. Solo muestra lo que ya existe en la fase 1: cambiar de
-/// empresa, sesiones, inicio rápido, contraseña y cerrar sesión. Métricas,
-/// boletas, disciplina, asistencia y chat se agregan con sus fases.
+/// B17 · Perfil: asistencia, métricas, boletas y disciplina (fase 5) según
+/// los permisos; cambiar de empresa, sesiones, avisos, inicio rápido,
+/// contraseña y cerrar sesión.
 class ProfilePage extends ConsumerWidget {
   const ProfilePage({super.key, this.showBack = false});
 
@@ -26,6 +29,7 @@ class ProfilePage extends ConsumerWidget {
     final online = !state.offline;
     final quickUnlock = ref.watch(quickUnlockControllerProvider).value;
     final version = ref.watch(appVersionProvider).value;
+    final showCatalog = kDebugMode || ref.watch(appConfigProvider).useMock;
 
     const needsConnection = 'Requiere conexión';
 
@@ -45,6 +49,45 @@ class ProfilePage extends ConsumerWidget {
           const SizedBox(height: 16),
         _Header(session: session),
         const SizedBox(height: CustomDimensions.spacingLg),
+        if (_hasWork(session)) ...[
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                if (!showBack) const ChatEntryTile(),
+                if (session.can('hr.attendance.own'))
+                  AppListTile(
+                    icon: CustomIcons.time,
+                    title: 'Asistencia',
+                    subtitle: 'Marcar entrada y salida, y tu mes',
+                    onTap: () => context.push('/attendance'),
+                  ),
+                if (session.can('metrics.own'))
+                  AppListTile(
+                    icon: CustomIcons.metrics,
+                    title: 'Mis métricas',
+                    subtitle: 'Limpiezas, puntualidad y metas',
+                    onTap: () => context.push('/metrics'),
+                  ),
+                if (session.can('hr.attendance.own') && (session.tenant.features['payroll'] ?? false))
+                  AppListTile(
+                    icon: CustomIcons.document,
+                    title: 'Mis boletas',
+                    subtitle: 'Tus pagos de cada quincena',
+                    onTap: () => context.push('/payslips'),
+                  ),
+                if (session.can('hr.disciplinary.own'))
+                  AppListTile(
+                    icon: CustomIcons.notes,
+                    title: 'Disciplina',
+                    subtitle: 'Llamadas de atención y su acuse',
+                    onTap: () => context.push('/disciplinary'),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: CustomDimensions.spacingMd),
+        ],
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(
@@ -62,6 +105,19 @@ class ProfilePage extends ConsumerWidget {
                 subtitle: online ? null : needsConnection,
                 onTap: online ? () => context.push('/profile/sessions') : null,
               ),
+              AppListTile(
+                icon: CustomIcons.notifications,
+                title: 'Notificaciones',
+                subtitle: online ? 'Qué te llega al teléfono y al correo' : needsConnection,
+                onTap: online ? () => context.push('/profile/notifications') : null,
+              ),
+              if (session.can('maintenance.report') && !session.can('maintenance.execute'))
+                AppListTile(
+                  icon: CustomIcons.tickets,
+                  title: 'Mis reportes',
+                  subtitle: 'Incidencias que reportaste',
+                  onTap: () => context.push('/tickets'),
+                ),
               AppListTile(
                 icon: CustomIcons.fingerprint,
                 title: 'Inicio rápido',
@@ -87,6 +143,18 @@ class ProfilePage extends ConsumerWidget {
             showChevron: false,
           ),
         ),
+        if (showCatalog) ...[
+          const SizedBox(height: CustomDimensions.spacingMd),
+          AppCard(
+            padding: EdgeInsets.zero,
+            child: AppListTile(
+              icon: CustomIcons.compare,
+              title: 'Catálogo de componentes',
+              subtitle: 'Solo en modo de pruebas',
+              onTap: () => context.push('/profile/components'),
+            ),
+          ),
+        ],
         const SizedBox(height: CustomDimensions.spacingMd),
         AppCard(
           padding: EdgeInsets.zero,
@@ -105,6 +173,9 @@ class ProfilePage extends ConsumerWidget {
         ? Scaffold(backgroundColor: CustomColors.background, body: SafeArea(child: content))
         : SafeArea(child: content);
   }
+
+  static bool _hasWork(Session s) =>
+      s.can('hr.attendance.own') || s.can('metrics.own') || s.can('hr.disciplinary.own');
 
   static String _quickUnlockLabel(QuickUnlockSettings? settings) {
     if (settings == null) return '';
