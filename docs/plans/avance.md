@@ -155,6 +155,10 @@ Cambios de contrato respecto del backend Python:
 | Nexxt | Acceso a API o SDK del fabricante | 6 | Pedir al cliente el modelo exacto de cerradura y cuenta de desarrollador |
 | Entorno S3 local | LocalStack vs MinIO en docker-compose | 1 | LocalStack (cubre S3 y SES) |
 | Horas por defecto de check-in/check-out y anticipación de alarma | Confirmar con el cliente | 4 | 15:00 / 11:00, alarma 30 min antes y a la hora |
+| "Permisos de trabajo" (demo 2026-12-04) | Confirmar que es ausencia con o sin goce y no permiso para trabajos de riesgo | 7 | Implementado como ausencia (`leave`) con motivos y goce sugerido (fase07 §2) |
+| Asuetos | Tabla de asuetos por empresa para no descontarlos de vacaciones | 7 | Tabla `holidays` por tenant con los asuetos nacionales precargados |
+| Saldo de vacaciones de arranque | Días ya gozados antes de ARGOS | 7 | Campo `vacation_opening_taken` en la ficha, lo llena RR. HH. una vez |
+| Aprobación por área | Confirmar que Supervisión aprueba todas las áreas | 7 | Así quedó (fase07 §2) |
 
 ## Realizado
 
@@ -659,3 +663,94 @@ Maps SDK restringida a la app (la del navegador está restringida por dominio).
 * [A] **Mantenimiento visual (2026-11-24).** Activos e Incidencias (vista de tabla) como listas
   visuales con el objeto de cada categoría; nueve íconos con volumen de activos. El mapa del Inicio
   ya no gira al seleccionar una propiedad.
+
+### 2026-12-06 · Fase 7 (ajustes tras la demo)
+
+* [A] **Roles y áreas.** Roles de sistema **Ama de llaves** (`housekeeper`) y **Jefe de
+  mantenimiento** (`maintenance_lead`); permisos `tasks.housekeeping`, `tasks.maintenance`,
+  `reservations.departure`, `hr.schedules.manage`, `hr.requests.own|team|manage`; `employees.area`.
+  Cuentas del seed: Elena Cux (ama de llaves), Mario Estrada (jefe de mantenimiento), Carmen
+  Ajanel (limpieza), en Garrent.
+* [A] **Turnos rotativos:** plantillas de turno, rotación por colaborador (ciclo de 1 a 56 días) y
+  cuadro de turnos (`GET /roster`, `/roster/me`). **Solicitudes** de vacaciones, permisos y cambio
+  de turno con aprobación por área y saldo de vacaciones (fase07 §4.3 y §4.4).
+* [A] **Cronograma de mantenimiento:** `GET /maintenance/schedule`, `POST /tickets/{id}/schedule`
+  (fase07 §4.2). **"Ya salió":** `POST /reservations/{id}/check-out` acepta
+  `reservations.departure`. Archivos `chat/photo` y `chat/video` privados (fase07 §4.6).
+* [A] **Web:** menú sin barra de secciones con íconos de tinta; RRHH "Solicitudes" y "Turnos";
+  Mantenimiento "Cronograma"; Itinerario "Hoy" como cola por orden de salida; área en la ficha;
+  fotos y videos en el chat. Detalle en WEB/docs/DISENO.md.
+* [A] **Demo para el cliente actualizada** (Amplify, build `demo`, todo simulado). Incluye las
+  cuentas `elena.cux@` (ama de llaves) y `mario.estrada@` (jefe de mantenimiento) para mostrar las
+  vistas separadas. En el mock, RRHH filtra por área igual que la API. Todavía no hay staging con
+  backend: depende de la decisión de hosting.
+* [A] **Rediseño de experiencia de la web (2026-12-07).** Se investigaron Polaris, Atlassian,
+  Primer, NN/g, el Hoy de Airbnb, Guesty, Hostaway, Mews y Cloudbeds, y se instalaron las skills
+  `frontend-design` y `web-design-guidelines`. Cambios:
+  * Cabecera de página en banda blanca de una línea, con cifras cortas y las pestañas dentro.
+  * Pestañas con teclado (flechas, Inicio y Fin).
+  * Propiedades "por edificio" como vista de inicio: cada edificio con sus unidades y "Agregar
+    unidad" con el edificio ya puesto. La pestaña Edificios se unió a esta vista.
+  * Inicio como "Hoy": indicadores en una franja, lista "Requiere tu atención", unidades por
+    edificio teñidas por estado y el mapa como vista alternativa.
+  * Fichas de propiedad y colaborador compactas.
+  * La bitácora traduce las acciones de fase 7 (`hr_request.*`, `shift_template.*`,
+    `ticket.scheduled`, `employee.rotation_*`).
+  * Detalle en WEB/docs/DISENO.md. Sin cambios de contrato para B.
+* [A] **Inicio, segunda vuelta (2026-12-07).** El usuario lo vio con demasiado texto, poco suave
+  y con íconos "AI slop". Ahora tiene cifras sueltas con dibujos a tinta (nuevos `broom` y
+  `clock`), postales de edificio con unidades teñidas por estado, pendientes en filas suaves,
+  actividad con la cara de quien hizo el cambio y el equipo como fila de caras. Se borraron la
+  dona de cumplimiento y el rack. La web lee `actor_name` de la bitácora, que ya existía: sin
+  cambios de contrato para B. Luego el usuario pidió más jerarquía, y quedó en tres niveles: el
+  resumen del día (limpiezas grande y cifras de apoyo) con Pendiente arriba, las propiedades
+  después y una columna lateral más chica con actividad, mantenimientos y equipo.
+
+Para B:
+* **App (colaborador):** pedir vacaciones, permisos (con constancia: `file_id` del módulo
+  `hr_requests`, tipo `attachment`) y cambios de turno con `POST /hr/requests`; aceptar o rechazar
+  un cambio con `POST /hr/requests/{id}/peer`; cancelar con `/cancel`; saldo con
+  `GET /hr/vacation-balance`; motivos con `GET /hr/leave-reasons`; compañeros con turno ese día con
+  `GET /hr/coworkers?date=`; mis turnos con `GET /roster/me`. Errores 422 con `location` por campo
+  (p. ej. `body.ends_on` "Solo te queda 1 día…").
+* **Notificaciones:** suscribirse a `hr_request.created` (sale cuando la solicitud **entra** a
+  `pending`), `hr_request.peer_needed`, `hr_request.decided`, `hr_request.cancelled` y
+  `ticket.scheduled`. La data trae `RecipientUserIDs` ya calculados (sin el actor).
+* **Itinerario (tu módulo `tasks`):** la web ya consume `GET /tasks/queue?date=` y
+  `POST /tasks/{id}/ready` con el contrato de fase07 §4.5 (mock mientras tanto); "Ya salió" llama a
+  mi `POST /reservations/{id}/check-out`, que publica `reservation.checked_out` con
+  `checked_out_at`. Filtra las tareas por `tasks.housekeeping` / `tasks.maintenance` del rol.
+* **Chat (tu módulo):** la web ya manda `{body?, file_ids?}` y lee `Message.attachments[]`
+  (fase07 §4.6); los archivos se suben con `POST /files` (`module: chat`, `kind: photo|video`).
+
+### 2026-12-15 · Fase 7: cuadro de turnos armado día por día
+
+* [A] **El cliente mandó cómo arma su horario** (hoja "Calendario de Horarios": una pestaña por
+  semana, una fila por colaborador y cada día pintado con su nomenclatura). Se integró tal cual
+  (fase07 §4.7):
+  * Backend: migración `tenant/0013_roster_plan` (`roster_entries` por persona y día: turno de la
+    leyenda con otro horario opcional, descanso, permiso o asueto, y nota). Un día armado manda
+    sobre la rotación y el horario semanal; los cambios de turno y las ausencias van encima, y
+    vacaciones y cambios de turno cuentan con lo armado. Rutas `POST /roster/plan` y
+    `POST /roster/plan/copy`; `GET /roster` suma `kind`, `note`, `source: plan` y `can_plan`.
+    Colores de turno nuevos `aqua`, `olive`, `slate`.
+  * Permiso nuevo `hr.schedules.team` (armar el cuadro de su área; el área `admin`, todas) para
+    Ama de llaves, Jefe de mantenimiento y Supervisor; `hr.schedules.manage` sigue armando todas.
+  * Seed de Garrent: la nomenclatura del cliente como leyenda (DC, MJ, OF, G, EA) y cuatro semanas
+    de diciembre armadas con sus patrones sobre el personal ficticio (no se usaron los nombres
+    reales de su hoja).
+  * Web: RRHH → Turnos abre en la vista "Semana", que reproduce la hoja; se arma pintando con la
+    nomenclatura (arrastrar o columna entera), tocando un día (otro horario, nota) o copiando la
+    semana anterior. "2 semanas" queda para rotaciones.
+  * Pruebas: `TestRosterPlan` nueva y toda la suite de integración en verde; build de la web sin
+    avisos.
+  * Demo de Amplify ("staging") actualizada (job 5).
+* [A] **Migración 0013 antes que la 0012 de B:** ver la nota en reparto §5 (una base que ya
+  corrió la 0013 necesita `migrate tenant down -tenant all` y luego `up` cuando llegue la 0012).
+
+Para B:
+* **Mis turnos (app):** `GET /roster/me` ya trae lo armado (`source: plan`, `kind`, `note`):
+  mostrar descanso, permiso y asueto como tales y la nota bajo el horario (fase07 §4.7).
+* **Notificaciones:** `roster.planned` con `RosterPlannedEvent{From, To, EmployeeIDs,
+  RecipientUserIDs}` ("Tu horario de la semana cambió"); sale al armar días y al copiar una semana.
+

@@ -101,6 +101,8 @@ sesión opera sobre un único tenant activo; cambiar de tenant emite un token nu
 | --- | --- | --- | --- | --- |
 | Administrador | `admin` | Sí | Sí | Gestiona toda la operación del tenant |
 | Supervisor | `supervisor` | Sí | Sí | Supervisa equipos, reasigna, valida tareas e inspecciones |
+| Ama de llaves | `housekeeper` | Sí | Sí | Lleva la limpieza del día (en el orden en que salen los huéspedes) y aprueba solicitudes y turnos del área de limpieza |
+| Jefe de mantenimiento | `maintenance_lead` | Sí | Sí | Lleva todo el mantenimiento aparte: despacha órdenes, ve el cronograma y aprueba solicitudes y turnos de su área |
 | Colaborador de limpieza | `cleaner` | No | Sí | Ejecuta limpiezas, checklists, evidencias, inventario |
 | Colaborador de mantenimiento | `maintenance` | No | Sí | Atiende incidencias y mantenimientos preventivos |
 | Seguridad | `security` | No | Sí | Consulta llegadas/salidas, huéspedes activos, placas; recibe alarmas de check-out |
@@ -109,6 +111,10 @@ sesión opera sobre un único tenant activo; cambiar de tenant emite un token nu
 
 "Clientes" de una empresa pueden ser propietarios de unidad, huéspedes o ambos, según el
 tenant.
+
+Ama de llaves y jefe de mantenimiento se agregaron tras la demo con el cliente del 2026-12-04.
+Sus permisos exactos y las áreas (limpieza, mantenimiento, administración) están en
+`docs/plans/fase07.md` §4.1; la matriz de abajo es la de los roles originales.
 
 ## 3.3 Catálogo de permisos
 

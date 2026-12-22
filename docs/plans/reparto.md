@@ -136,6 +136,17 @@ acuerdo y quien lo modifica lo anota en avance.md.
 | Hito de integración | Chat huésped ↔ web en tiempo real; tenant suspendido en solo lectura en app y web | |
 | Cierre | A: OpenAPI exportado, README de backend y web | B: README de app, pruebas de aislamiento de la app (rol equivocado no ve pestañas) |
 
+### Fase 7 — Ajustes tras la demo con el cliente (2026-12-04)
+
+| | Persona A | Persona B |
+| --- | --- | --- |
+| Migraciones | `shared/0006_task_areas`, `tenant/0011_hr_rotations_requests`, `tenant/0013_roster_plan` (cuadro armado, 2026-12-15) | `tenant/0012_task_queue_chat_media` |
+| Módulos backend | `authz` (roles Ama de llaves y Jefe de mantenimiento, permisos por área), `employees` (área, turnos, rotaciones, cuadro), `hr_requests` (nuevo: vacaciones, permisos, cambio de turno), `maintenance` (cronograma), `reservations` (marcar salida), `files` (`chat/photo`, `chat/video`) | `tasks` (área en el alcance, cola por orden de salida), `chat` (adjuntos), `notifications` (eventos de solicitudes y `roster.planned`) |
+| Frontend | WEB: menú, Itinerario "Hoy", Cronograma, Solicitudes, Turnos, adjuntos del chat | APP: cola y "Tomar la siguiente", "Ya salió", Mis turnos, Mis solicitudes, adjuntos del chat, inicio por rol |
+| Hito de integración | Salida marcada en web → habitación en la cola de la app; cambio de turno pedido en app → aprobado en web; video de la app visible en la web | |
+
+Detalle y contratos en [fase07.md](fase07.md).
+
 ## 5. Numeración fija de migraciones
 
 | Entorno | Revisión | Dueño | Fase |
@@ -154,6 +165,10 @@ acuerdo y quien lo modifica lo anota en avance.md.
 | tenant | `0008_payroll` | A | 5 |
 | tenant | `0009_attendance_metrics` | B | 5 |
 | tenant | `0010_chat_locks` | B | 6 |
+| shared | `0006_task_areas` | A | 7 |
+| tenant | `0011_hr_rotations_requests` | A | 7 |
+| tenant | `0012_task_queue_chat_media` | B | 7 |
+| tenant | `0013_roster_plan` | A | 7 |
 
 Las migraciones se aplican por número: cada migración de B de una fase va después de la
 de A de la misma fase (o de la anterior de B si A no tiene en esa fase, como en la 6) y
@@ -161,11 +176,17 @@ se fusiona cuando esa ya está en `main`. Si alguien necesita una columna
 en una tabla del otro (ej. `tasks.reservation_id`), la agrega **el dueño de la tabla**
 en su propia migración de la fase, a petición del otro.
 
+**0013 antes que 0012 (fase 7).** La `0013_roster_plan` de A llegó antes que la `0012` de B, y
+el migrador no aplica una versión menor que la última aplicada (falla con "no esta aplicada pero
+ya hay una posterior"). En una base que ya corrió la 0013 sin la 0012: `argos migrate tenant down
+-tenant all` una vez (revierte la 0013 y borra los días armados) y luego `argos migrate tenant up`
+(aplica 0012 y 0013). En bases nuevas no pasa nada.
+
 ## 6. Módulos backend por dueño (resumen)
 
 | Persona A | Persona B |
 | --- | --- |
-| core, authz, auth, tenants, files, audit, properties, employees, checklists, sync, maintenance, alerts, reservations, guests, deposits, inspections, payroll, disciplinary, billing, api_keys, public | tasks, inventory, notifications, realtime, guest_access, security, parking, shared_areas, attendance, metrics, incentives, chat, locks |
+| core, authz, auth, tenants, files, audit, properties, employees, checklists, sync, maintenance, alerts, reservations, guests, deposits, inspections, payroll, disciplinary, hr_requests, billing, api_keys, public | tasks, inventory, notifications, realtime, guest_access, security, parking, shared_areas, attendance, metrics, incentives, chat, locks |
 
 ## 7. Ritual mínimo
 
