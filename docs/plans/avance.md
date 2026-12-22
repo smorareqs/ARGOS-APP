@@ -918,8 +918,9 @@ Para B:
 
 **Para B: conectar la app a producción**
 
-* Compilar con `--dart-define=ARGOS_API_URL=https://d1ddfv5ub69msk.cloudfront.net/api/v1` (sin
-  `ARGOS_MOCK`). El tiempo real sale solo de esa dirección (`wss://…/api/v1/ws`).
+* Compilar con `--dart-define=ARGOS_API_URL=https://argos.themis.com.gt/api/v1` (sin `ARGOS_MOCK`).
+  Es la dirección fija de la API: no cambia cuando la web estrene su dominio propio de ARGOS. El tiempo
+  real sale solo de esa dirección (`wss://…/api/v1/ws`).
 * Push: falta el proyecto de Firebase. Cuando exista, la cuenta de servicio va en el parámetro
   `/argos/prod/fcm-credentials` (operacion.md §0) y los datos de la app en los `ARGOS_FIREBASE_*`.
 * La migración de la fase 7 debe llamarse `0014_…`, no `0012_…`: producción ya tiene la 0013
