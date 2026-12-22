@@ -12,8 +12,9 @@ planes por fase están en esta carpeta.
 | 2 | [fase02.md](fase02.md) | Hecha | A (2026-11-21) y B (2026-11-26): tareas, inventario y la app de ejecución |
 | 3 | [fase03.md](fase03.md) | Hecha | A (2026-11-22) y B (2026-11-26): avisos, push, tiempo real e incidencias en la app |
 | 4 | [fase04.md](fase04.md) | Hecha | A (2026-11-22) y B (2026-11-26): reservas y web; huéspedes, seguridad, parqueos, áreas comunes y la app |
-| 5 | [fase05.md](fase05.md) | En curso | Parte de A hecha (2026-11-23): nómina y disciplina; faltan asistencia, métricas, incentivos y la app de B |
-| 6 | [fase06.md](fase06.md) | En curso | Parte de A hecha (2026-11-23): facturación, claves API, reservas del sitio, aislamiento, límites, OpenAPI; faltan chat, cerraduras, retención y la app de B |
+| 5 | [fase05.md](fase05.md) | Hecha | A (2026-11-23): nómina y disciplina; B (2026-11-26): asistencia, métricas, incentivos y la app |
+| 6 | [fase06.md](fase06.md) | Hecha | A (2026-11-23): facturación, claves API, reservas del sitio, aislamiento, límites, OpenAPI; B (2026-11-26): chat, cerraduras (proveedor simulado), retención y la app |
+| 7 | [fase07.md](fase07.md) | En curso | Parte de A hecha (2026-12-15); falta la de B: cola del itinerario, adjuntos del chat, avisos y app |
 
 ## Punto de partida (2026-09-15)
 
@@ -150,7 +151,7 @@ Cambios de contrato respecto del backend Python:
 | Tema | Qué falta | Fase que lo necesita | Propuesta |
 | --- | --- | --- | --- |
 | Pasarela de pago para tenants | Elegir proveedor que opere en Guatemala | 6 | Evaluar Recurrente (GT), PayPal y Stripe vía entidad extranjera. Ya existe la interfaz `billing.Provider` con `FakeProvider` (fase06 §3.4): el proveedor real es un archivo más y `ARGOS_BILLING_PROVIDER` |
-| Hosting | Definir despliegue (ECS/Fargate vs EC2, RDS, dominio, certificados) | 1 (staging) | ECS Fargate + RDS PostgreSQL + S3 + SES en una sola región |
+| Dominio propio | Hosting resuelto (2026-12-21, AWS, ver Realizado). Falta decidir el dominio: hoy es la dirección genérica de CloudFront | — | Al cambiarlo hay que recompilar la app con la nueva `ARGOS_API_URL` |
 | Página web del cliente | Tecnología del sitio y cómo envía reservas | 4/6 | Endpoint `POST /public/reservations` con clave API; pedir al cliente acceso al sitio |
 | Nexxt | Acceso a API o SDK del fabricante | 6 | Pedir al cliente el modelo exacto de cerradura y cuenta de desarrollador |
 | Entorno S3 local | LocalStack vs MinIO en docker-compose | 1 | LocalStack (cubre S3 y SES) |
@@ -899,3 +900,30 @@ Para B:
 * [B] 2026-12-20 · **Semana rehecha como vista de planificación**: navegar entre semanas (flechas o
   deslizar), resumen (tareas, horas, terminadas, validadas y el tipo que más se repite), carga por día con
   los colores de cada tipo y la agenda de lunes a domingo en una sola lista compacta. Hoy queda igual.
+
+### 2026-12-21 · Producción en AWS
+
+* [A] **`dev-chris` y `dev/sebas` fusionadas en `staging` y `main`** en los tres repos.
+* [A] **ARGOS desplegado en AWS** (`us-east-2`, stack `ARGOS`): web y API en un solo dominio con HTTPS
+  (CloudFront), un servidor `t4g.micro` con API, worker y PostgreSQL, y S3 para los archivos. Se eligió lo
+  más barato que funciona bien para poco uso (unos 12 USD al mes) en lugar de Fargate y RDS. Cómo
+  desplegar, respaldar y entrar a la base: BACKEND/docs/operacion.md §0.
+* [A] Primera empresa real: **Garrent**, vacía (sin los datos de demostración), en prueba de 90 días del
+  plan Completo. Las cerraduras quedan apagadas porque su proveedor sigue simulado.
+* [A] La API toma la IP del cliente de CloudFront (`ARGOS_TRUST_PROXY`); sin eso todos compartirían el
+  límite de intentos de acceso.
+* [A] Corregido: un mensaje de chat con solo una foto respondía 500 (también desde la app).
+* [A] La web arma la cola de "Hoy" con `/tasks` y `/reservations`, y manda una foto por mensaje, mientras
+  B publica `GET /tasks/queue` y los adjuntos de la fase 7. Los videos del chat avisan que aún no se puede.
+
+**Para B: conectar la app a producción**
+
+* Compilar con `--dart-define=ARGOS_API_URL=https://d1ddfv5ub69msk.cloudfront.net/api/v1` (sin
+  `ARGOS_MOCK`). El tiempo real sale solo de esa dirección (`wss://…/api/v1/ws`).
+* Push: falta el proyecto de Firebase. Cuando exista, la cuenta de servicio va en el parámetro
+  `/argos/prod/fcm-credentials` (operacion.md §0) y los datos de la app en los `ARGOS_FIREBASE_*`.
+* La migración de la fase 7 debe llamarse `0014_…`, no `0012_…`: producción ya tiene la 0013
+  (reparto.md §5).
+* El CI de `main` sale en rojo por dos causas conocidas, ninguna es una prueba fallida: golangci-lint marca
+  103 avisos (75 en archivos de B; el resto, de la fase 7 de A) y `go test -race` pasa del límite de 10
+  minutos por paquete. En local, las 88 pruebas de integración y las unitarias pasan.

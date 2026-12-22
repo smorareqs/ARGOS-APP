@@ -182,6 +182,9 @@ ya hay una posterior"). En una base que ya corrió la 0013 sin la 0012: `argos m
 -tenant all` una vez (revierte la 0013 y borra los días armados) y luego `argos migrate tenant up`
 (aplica 0012 y 0013). En bases nuevas no pasa nada.
 
+**Producción ya tiene la 0013 (2026-12-21).** Ahí no se puede revertir sin borrar los días armados:
+la `task_queue_chat_media` de B debe publicarse con un número nuevo (`0014`), no como `0012`.
+
 ## 6. Módulos backend por dueño (resumen)
 
 | Persona A | Persona B |
