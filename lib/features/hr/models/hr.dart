@@ -70,6 +70,57 @@ String quetzales(double v) {
 
 // ── Asistencia ───────────────────────────────────────────
 
+/// Motivos de una llegada tarde, en el orden en que se ofrecen.
+const lateReasons = <String, String>{
+  'traffic': 'Tráfico',
+  'transport': 'Transporte',
+  'medical': 'Salud',
+  'family': 'Familia',
+  'weather': 'Clima',
+  'work': 'Algo del trabajo',
+  'other': 'Otro',
+};
+
+/// Por qué llegó tarde y qué se decidió.
+class LateJustification {
+  const LateJustification({
+    required this.id,
+    required this.reason,
+    required this.note,
+    required this.status,
+    required this.createdAt,
+    this.decidedByName,
+    this.decidedAt,
+    this.decisionNote,
+  });
+
+  factory LateJustification.fromJson(Map<String, dynamic> j) => LateJustification(
+    id: _s(j['id']),
+    reason: _s(j['reason'], 'other'),
+    note: _s(j['note']),
+    status: _s(j['status'], 'pending'),
+    createdAt: _t(j['created_at']) ?? DateTime(1970),
+    decidedByName: _sn(j['decided_by_name']),
+    decidedAt: _t(j['decided_at']),
+    decisionNote: _sn(j['decision_note']),
+  );
+
+  final String id;
+  final String reason;
+  final String note;
+
+  /// `pending`, `accepted` o `rejected`.
+  final String status;
+  final DateTime createdAt;
+  final String? decidedByName;
+  final DateTime? decidedAt;
+  final String? decisionNote;
+
+  bool get pending => status == 'pending';
+  bool get accepted => status == 'accepted';
+  String get reasonLabel => lateReasons[reason] ?? 'Otro';
+}
+
 class AttendanceRecord {
   const AttendanceRecord({
     required this.id,
@@ -87,6 +138,10 @@ class AttendanceRecord {
     this.offSchedule = false,
     this.inPhotoFileId,
     this.outPhotoFileId,
+    this.scheduledStart,
+    this.minutesLate,
+    this.justification,
+    this.canJustify = false,
   });
 
   factory AttendanceRecord.fromJson(Map<String, dynamic> j) => AttendanceRecord(
@@ -105,6 +160,12 @@ class AttendanceRecord {
     offSchedule: _b(j['off_schedule']),
     inPhotoFileId: _sn(j['in_photo_file_id']),
     outPhotoFileId: _sn(j['out_photo_file_id']),
+    scheduledStart: _t(j['scheduled_start_at']),
+    minutesLate: j['minutes_late'] is num ? _i(j['minutes_late']) : null,
+    justification: j['justification'] is Map
+        ? LateJustification.fromJson(Map<String, dynamic>.from(j['justification'] as Map))
+        : null,
+    canJustify: _b(j['can_justify']),
   );
 
   final String id;
@@ -126,6 +187,14 @@ class AttendanceRecord {
   /// Selfie al marcar entrada / salida (si se tomó).
   final String? inPhotoFileId;
   final String? outPhotoFileId;
+
+  /// La entrada que le tocaba según su turno, y cuánto después entró.
+  final DateTime? scheduledStart;
+  final int? minutesLate;
+  final LateJustification? justification;
+
+  /// Puede justificar esta llegada (o corregir lo que escribió).
+  final bool canJustify;
 
   bool get open => clockOut == null;
   bool get manual => source == 'manual';
@@ -153,6 +222,8 @@ class AttendanceMonth {
     this.workedMinutes = 0,
     this.daysWorked = 0,
     this.lateCount = 0,
+    this.excusedCount = 0,
+    this.graceMinutes = 10,
     this.schedule = const [],
   });
 
@@ -163,6 +234,8 @@ class AttendanceMonth {
     workedMinutes: _i(j['worked_minutes']),
     daysWorked: _i(j['days_worked']),
     lateCount: _i(j['late_count']),
+    excusedCount: _i(j['excused_count']),
+    graceMinutes: j['late_grace_minutes'] is num ? _i(j['late_grace_minutes']) : 10,
     schedule: [for (final it in _l(j['schedule'])) ScheduleSlot.fromJson(it)],
   );
 
@@ -171,7 +244,15 @@ class AttendanceMonth {
   final List<AttendanceRecord> items;
   final int workedMinutes;
   final int daysWorked;
+
+  /// Llegadas tarde sin una justificación aceptada.
   final int lateCount;
+
+  /// Llegadas tarde con justificación aceptada.
+  final int excusedCount;
+
+  /// Tolerancia de la empresa, en minutos.
+  final int graceMinutes;
   final List<ScheduleSlot> schedule;
 
   /// Horario de ese día ("07:00 – 15:00"), o null si no le toca.
@@ -181,6 +262,20 @@ class AttendanceMonth {
     if (slots.isEmpty) return null;
     return slots.map((s) => '${s.startsAt} – ${s.endsAt}').join(' · ');
   }
+}
+
+/// `GET /attendance/justifications`.
+class JustificationList {
+  const JustificationList({required this.items, required this.pending});
+
+  factory JustificationList.fromJson(Map<String, dynamic> j) => JustificationList(
+    items: [for (final it in _l(j['items'])) AttendanceRecord.fromJson(it)],
+    pending: _i(j['pending']),
+  );
+
+  /// Marcajes con su justificación, los más nuevos primero.
+  final List<AttendanceRecord> items;
+  final int pending;
 }
 
 // ── Boletas ──────────────────────────────────────────────
