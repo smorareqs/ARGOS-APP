@@ -1051,6 +1051,7 @@ Para B:
   valían al empezarla.
 * [B] **No cambian `worked_minutes` ni la nómina.** Quien sale sin marcar el regreso queda "sin regreso",
   sin minutos de más. Corregir las horas de un marcaje ajusta sus pausas.
+* [B] **Mientras come no corre su tiempo en las tareas**; al marcar el regreso sigue.
 * [B] **Más → Asistencia del equipo**: entrada, comidas y salida de cada persona, por día
   (`hr.attendance.manage` o `tasks.assign`). En Equipo también se ve quién está comiendo.
 * [B] **Más → Horarios del personal**: días y horas de cada persona, con el `PUT /employees/{id}/schedule`
