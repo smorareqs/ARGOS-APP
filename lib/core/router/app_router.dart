@@ -43,8 +43,11 @@ import 'package:argos_app/features/tasks/presentation/pages/task_templates_page.
 import 'package:argos_app/features/hr/presentation/pages/attendance_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/disciplinary_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/justifications_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/evaluations_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/payslips_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/requests_pages.dart';
+import 'package:argos_app/features/hr/presentation/pages/roster_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -270,6 +273,14 @@ GoRouter appRouter(Ref ref) {
         path: '/disciplinary/:id',
         builder: (context, state) => DisciplinaryDetailPage(id: state.pathParameters['id']!),
       ),
+      // Fase 7: turnos, solicitudes y evaluaciones.
+      GoRoute(path: '/roster', builder: (context, state) => const RosterPage()),
+      GoRoute(path: '/hr/requests', builder: (context, state) => const RequestsPage()),
+      GoRoute(path: '/hr/requests/new', builder: (context, state) => const NewRequestPage()),
+      GoRoute(path: '/hr/requests/:id', builder: (context, state) => RequestDetailPage(id: state.pathParameters['id']!)),
+      GoRoute(path: '/evaluations', builder: (context, state) => const EvaluationsPage()),
+      GoRoute(path: '/evaluations/new', builder: (context, state) => const NewEvaluationPage()),
+      GoRoute(path: '/evaluations/:id', builder: (context, state) => EvaluationDetailPage(id: state.pathParameters['id']!)),
       GoRoute(path: '/metrics', builder: (context, state) => const MyMetricsPage()),
       GoRoute(path: '/metrics/team', builder: (context, state) => const TeamMetricsPage()),
       GoRoute(path: '/reports', builder: (context, state) => const ReportsPage(showBack: true)),

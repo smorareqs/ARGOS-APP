@@ -6,6 +6,7 @@ import 'package:argos_app/features/auth/data/mock/auth_mock_routes.dart';
 import 'package:argos_app/features/chat/data/mock/chat_mock_routes.dart';
 import 'package:argos_app/features/hospitality/data/mock/hospitality_mock_routes.dart';
 import 'package:argos_app/features/hr/data/mock/hr_mock_routes.dart';
+import 'package:argos_app/features/hr/data/mock/staff_mock_routes.dart';
 import 'package:argos_app/features/notifications/data/mock/notifications_mock_routes.dart';
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
 import 'package:argos_app/features/tickets/data/mock/tickets_mock_routes.dart';
@@ -30,6 +31,7 @@ MockBackend mockBackend(Ref ref) {
   registerHospitalityMockRoutes(backend);
   registerHrMockRoutes(backend);
   registerChatMockRoutes(backend);
+  registerStaffMockRoutes(backend);
 
   // El backend simulado vive en memoria: sin esto respondería aunque el
   // teléfono esté en modo avión. Así se prueban los estados sin conexión.
