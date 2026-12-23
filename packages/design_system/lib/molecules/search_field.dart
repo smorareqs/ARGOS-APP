@@ -78,7 +78,7 @@ class _SearchFieldState extends State<SearchField> {
   Widget build(BuildContext context) {
     final border = OutlineInputBorder(
       borderRadius: BorderRadius.circular(CustomDimensions.radiusField),
-      borderSide: const BorderSide(color: CustomColors.borderField),
+      borderSide: BorderSide(color: CustomColors.borderField),
     );
     return TextField(
       controller: _controller,
@@ -97,7 +97,7 @@ class _SearchFieldState extends State<SearchField> {
         filled: true,
         fillColor: CustomColors.surface,
         contentPadding: const EdgeInsets.symmetric(vertical: 14),
-        prefixIcon: const Icon(
+        prefixIcon: Icon(
           CustomIcons.search,
           color: CustomColors.tealMuted,
           size: 22,
@@ -114,7 +114,7 @@ class _SearchFieldState extends State<SearchField> {
         border: border,
         enabledBorder: border,
         focusedBorder: border.copyWith(
-          borderSide: const BorderSide(color: CustomColors.primary, width: 1.5),
+          borderSide: BorderSide(color: CustomColors.primary, width: 1.5),
         ),
       ),
     );

@@ -150,7 +150,7 @@ class _InspectionPageState extends ConsumerState<InspectionPage> {
         backgroundColor: CustomColors.background,
         body: Center(
           child: async.isLoading
-              ? const CircularProgressIndicator(color: CustomColors.secondary)
+              ? CircularProgressIndicator(color: CustomColors.secondary)
               : Padding(
                   padding: const EdgeInsets.all(16),
                   child: ErrorState(
@@ -229,7 +229,7 @@ class _InspectionPageState extends ConsumerState<InspectionPage> {
                   ].join(' · '),
                   trailing: IconButton(
                     tooltip: 'Quitar hallazgo',
-                    icon: const Icon(CustomIcons.close, size: 18, color: CustomColors.textMuted),
+                    icon: Icon(CustomIcons.close, size: 18, color: CustomColors.textMuted),
                     onPressed: () async {
                       final f = _findings[i];
                       setState(() => _findings.removeAt(i));

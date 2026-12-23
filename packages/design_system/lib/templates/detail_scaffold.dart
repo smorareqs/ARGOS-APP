@@ -134,7 +134,7 @@ class DetailScaffold extends StatelessWidget {
           ),
           if (footer != null)
             DecoratedBox(
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: CustomColors.surface,
                 border: Border(top: BorderSide(color: CustomColors.border)),
               ),

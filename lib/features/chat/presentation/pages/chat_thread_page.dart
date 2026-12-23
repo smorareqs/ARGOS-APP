@@ -114,7 +114,7 @@ class _ReservationStrip extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(CustomIcons.property, size: 18, color: CustomColors.primary),
+          Icon(CustomIcons.property, size: 18, color: CustomColors.primary),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -241,7 +241,7 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
 
     Widget list;
     if (state.messages.isEmpty && state.loading) {
-      list = const Center(child: CircularProgressIndicator(color: CustomColors.primary));
+      list = Center(child: CircularProgressIndicator(color: CustomColors.primary));
     } else if (state.messages.isEmpty && state.error != null) {
       list = hrError(state.error, ctrl.refresh);
     } else if (state.messages.isEmpty) {

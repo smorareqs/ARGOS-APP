@@ -38,7 +38,7 @@ class ChatComposer extends StatelessWidget {
   Widget build(BuildContext context) {
     final bottom = MediaQuery.paddingOf(context).bottom;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: CustomColors.surface,
         border: Border(top: BorderSide(color: CustomColors.border)),
       ),
@@ -64,7 +64,7 @@ class ChatComposer extends StatelessWidget {
                       IconButton(
                         onPressed: onCamera,
                         tooltip: 'Tomar foto',
-                        icon: const Icon(CustomIcons.camera, color: CustomColors.tealMuted),
+                        icon: Icon(CustomIcons.camera, color: CustomColors.tealMuted),
                       ),
                     Expanded(
                       child: Container(

@@ -1,18 +1,39 @@
+import 'package:design_system/tokens/brand_palette.dart';
 import 'package:flutter/material.dart';
 
 /// Paleta de color ARGOS — Teal profundo como base, dorado como acento de acción.
 /// Ref: ARGOS Design System · 01 · Paleta de color.
+///
+/// Los colores de marca salen de la empresa activa ([applyBrand]): por eso son
+/// getters y no se usan dentro de expresiones `const`. Los de estado (éxito,
+/// aviso, error) significan lo mismo en todas las empresas y siguen fijos.
 abstract final class CustomColors {
+  static BrandTokens _t = BrandTokens.argos;
+
+  /// Colores de la empresa que se están usando; null = los de ARGOS.
+  static BrandPalette? get brand => _t.palette;
+
+  /// Cambia los colores de marca de toda la app. Con null vuelve a ARGOS.
+  /// Devuelve si algo cambió (hay que redibujar la app entera).
+  static bool applyBrand(BrandPalette? palette) {
+    if (palette == _t.palette) return false;
+    _t = palette == null ? BrandTokens.argos : BrandTokens.from(palette);
+    return true;
+  }
+
   // ── Marca ───────────────────────────────────────────────
   /// Teal profundo · color primario de marca. Fondos, texto, navegación.
-  static const Color primary = Color(0xFF003841);
+  static Color get primary => _t.primary;
 
-  /// Dorado Peru · acento de acción / CTA. Botones, métricas, estados activos.
-  static const Color secondary = Color(0xFFC5873C);
+  /// Dorado Peru · acento. Indicadores, métricas, estados activos.
+  static Color get secondary => _t.accent;
+
+  /// Botón principal (con texto blanco) y enlaces.
+  static Color get action => _t.action;
 
   // ── Tonos de apoyo ─────────────────────────────────────
   /// Teal secundario.
-  static const Color tealMuted = Color(0xFF3A6168);
+  static Color get tealMuted => _t.tealMuted;
 
   /// Verde · estado "en vivo" / operativo.
   static const Color success = Color(0xFF5A8A6B);
@@ -21,46 +42,46 @@ abstract final class CustomColors {
   static const Color error = Color(0xFF892F26);
 
   /// Teal lavado · superficies de mapa.
-  static const Color tealWashed = Color(0xFFE6EEEC);
+  static Color get tealWashed => _t.tealWashed;
 
   // ── Neutros cálidos (arena) ────────────────────────────
   /// Lienzo / fondo base.
-  static const Color canvas = Color(0xFFE7E4DD);
+  static Color get canvas => _t.canvas;
 
   /// Fondo de app.
-  static const Color background = Color(0xFFF4F1EA);
+  static Color get background => _t.background;
 
   /// Superficie suave.
-  static const Color surfaceSoft = Color(0xFFFBFAF6);
+  static Color get surfaceSoft => _t.surfaceSoft;
 
   /// Tarjeta / superficie elevada.
   static const Color surface = Color(0xFFFFFFFF);
 
   // ── Texto ──────────────────────────────────────────────
   /// Texto principal (= primary).
-  static const Color textPrimary = Color(0xFF003841);
+  static Color get textPrimary => _t.primary;
 
   /// Texto de cuerpo.
-  static const Color textBody = Color(0xFF5A5A52);
+  static Color get textBody => _t.textBody;
 
   /// Texto secundario.
-  static const Color textSecondary = Color(0xFF7D7D72);
+  static Color get textSecondary => _t.textSecondary;
 
   /// Texto tenue / etiqueta.
-  static const Color textMuted = Color(0xFF9A9A90);
+  static Color get textMuted => _t.textMuted;
 
   // ── Bordes y divisores ─────────────────────────────────
   /// Borde de campo (inputs).
-  static const Color borderField = Color(0xFFE2DED3);
+  static Color get borderField => _t.borderField;
 
   /// Borde de tarjeta.
-  static const Color border = Color(0xFFEDE9DE);
+  static Color get border => _t.border;
 
   /// Divisor sutil.
-  static const Color divider = Color(0xFFF0ECE2);
+  static Color get divider => _t.divider;
 
   /// Pista / track (sliders, barras).
-  static const Color track = Color(0xFFEFEBE0);
+  static Color get track => _t.track;
 
   // ── Sobre color ────────────────────────────────────────
   /// Texto/iconos sobre [primary].
@@ -70,10 +91,10 @@ abstract final class CustomColors {
   static const Color onSecondary = Color(0xFFFFFFFF);
 
   /// Texto sobre superficies claras.
-  static const Color onSurface = Color(0xFF003841);
+  static Color get onSurface => _t.primary;
 
   /// Texto sobre fondo (alias de [textPrimary]).
-  static const Color onBackground = Color(0xFF003841);
+  static Color get onBackground => _t.primary;
 
   /// Color de elementos deshabilitados.
   static const Color disabled = Color(0xFFB0B0A6);
@@ -94,13 +115,13 @@ abstract final class CustomColors {
   static const Color errorSoft = Color(0xFFF3E1DE);
 
   /// Fondo de insignia informativa (= [tealWashed]).
-  static const Color infoSoft = Color(0xFFE6EEEC);
+  static Color get infoSoft => _t.tealWashed;
 
   /// Fondo de insignia neutra (= [track]).
-  static const Color neutralSoft = Color(0xFFEFEBE0);
+  static Color get neutralSoft => _t.track;
 
   /// Scrim de modales y hojas · rgba(0,56,65,0.55).
-  static const Color overlay = Color(0x8C003841);
+  static Color get overlay => _t.overlay;
 
   /// Barra de estado "sin conexión".
   static const Color offline = Color(0xFF5A5A52);

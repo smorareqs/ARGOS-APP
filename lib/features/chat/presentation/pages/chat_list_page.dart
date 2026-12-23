@@ -89,7 +89,7 @@ class _ChatListPageState extends ConsumerState<ChatListPage> {
               child: Column(
                 children: [
                   for (var i = 0; i < shown.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, indent: 72, color: CustomColors.divider),
+                    if (i > 0) Divider(height: 1, indent: 72, color: CustomColors.divider),
                     _ConversationRow(conversation: shown[i], now: now),
                   ],
                 ],
@@ -147,8 +147,8 @@ class _ConversationRow extends StatelessWidget {
                 ? Container(
                     width: 46,
                     height: 46,
-                    decoration: const BoxDecoration(color: CustomColors.tealWashed, shape: BoxShape.circle),
-                    child: const Icon(CustomIcons.people, color: CustomColors.primary, size: 22),
+                    decoration: BoxDecoration(color: CustomColors.tealWashed, shape: BoxShape.circle),
+                    child: Icon(CustomIcons.people, color: CustomColors.primary, size: 22),
                   )
                 : Avatar(name: c.title, size: 46, variant: c.isGuest ? AvatarVariant.company : AvatarVariant.person),
             const SizedBox(width: 12),
@@ -170,7 +170,7 @@ class _ConversationRow extends StatelessWidget {
                         ),
                       ),
                       if (c.muted) ...[
-                        const Icon(CustomIcons.muted, size: 14, color: CustomColors.textMuted),
+                        Icon(CustomIcons.muted, size: 14, color: CustomColors.textMuted),
                         const SizedBox(width: 4),
                       ],
                       if (c.lastMessageAt != null)

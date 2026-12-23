@@ -98,7 +98,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
             child: Column(
               children: [
                 for (final (i, p) in items.indexed) ...[
-                  if (i > 0) const Divider(height: 1, color: CustomColors.divider),
+                  if (i > 0) Divider(height: 1, color: CustomColors.divider),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 10, 4, 10),
                     child: Row(

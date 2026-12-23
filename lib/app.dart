@@ -60,7 +60,7 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
           padding: EdgeInsets.zero,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(CustomDimensions.radiusCard),
-            side: const BorderSide(color: CustomColors.border),
+            side: BorderSide(color: CustomColors.border),
           ),
           content: _ArrivalCard(notification: n, onOpen: canOpen ? open : null),
         ),
@@ -115,7 +115,7 @@ class _ArrivalCard extends StatelessWidget {
             Container(
               width: 40,
               height: 40,
-              decoration: const BoxDecoration(color: CustomColors.tealWashed, shape: BoxShape.circle),
+              decoration: BoxDecoration(color: CustomColors.tealWashed, shape: BoxShape.circle),
               child: Icon(n.icon, size: 20, color: CustomColors.primary),
             ),
             const SizedBox(width: 12),

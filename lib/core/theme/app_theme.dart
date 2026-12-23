@@ -24,15 +24,15 @@ abstract final class AppTheme {
         fillColor: CustomColors.surface,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CustomDimensions.radiusMd),
-          borderSide: const BorderSide(color: CustomColors.border),
+          borderSide: BorderSide(color: CustomColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CustomDimensions.radiusMd),
-          borderSide: const BorderSide(color: CustomColors.border),
+          borderSide: BorderSide(color: CustomColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(CustomDimensions.radiusMd),
-          borderSide: const BorderSide(color: CustomColors.primary, width: 2),
+          borderSide: BorderSide(color: CustomColors.primary, width: 2),
         ),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: CustomDimensions.spacingMd,

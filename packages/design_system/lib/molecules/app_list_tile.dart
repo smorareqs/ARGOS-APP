@@ -49,7 +49,7 @@ class AppListTile extends StatelessWidget {
     final trail =
         trailing ??
         (showChevron && onTap != null
-            ? const Icon(
+            ? Icon(
                 CustomIcons.chevronRight,
                 size: 22,
                 color: CustomColors.textMuted,

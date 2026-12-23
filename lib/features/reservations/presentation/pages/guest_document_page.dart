@@ -136,7 +136,7 @@ class _GuestDocumentPageState extends ConsumerState<GuestDocumentPage> {
         const SizedBox(height: 16),
         Row(
           children: [
-            const Icon(CustomIcons.lock, size: 16, color: CustomColors.textMuted),
+            Icon(CustomIcons.lock, size: 16, color: CustomColors.textMuted),
             const SizedBox(width: 8),
             Expanded(
               child: Text(

@@ -66,7 +66,7 @@ class PhotoThumb extends StatelessWidget {
                 Image(
                   image: image,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const ColoredBox(
+                  errorBuilder: (_, _, _) => ColoredBox(
                     color: CustomColors.tealWashed,
                     child: Icon(
                       CustomIcons.photo,

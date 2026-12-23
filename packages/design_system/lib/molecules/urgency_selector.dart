@@ -5,19 +5,31 @@ import 'package:flutter/material.dart';
 
 /// Urgencia de una incidencia (B12), con su color y una línea de ayuda.
 enum Urgency {
-  low('low', 'Baja', 'Puede esperar', CustomColors.success, CustomColors.successSoft),
-  medium('medium', 'Media', 'Esta semana', CustomColors.tealMuted, CustomColors.infoSoft),
-  high('high', 'Alta', 'Hoy mismo', CustomColors.warning, CustomColors.warningSoft),
-  critical('critical', 'Crítica', 'Riesgo o sin servicio', CustomColors.error, CustomColors.errorSoft);
+  low('low', 'Baja', 'Puede esperar'),
+  medium('medium', 'Media', 'Esta semana'),
+  high('high', 'Alta', 'Hoy mismo'),
+  critical('critical', 'Crítica', 'Riesgo o sin servicio');
 
-  const Urgency(this.wire, this.label, this.hint, this.color, this.soft);
+  const Urgency(this.wire, this.label, this.hint);
 
   /// Valor de la API.
   final String wire;
   final String label;
   final String hint;
-  final Color color;
-  final Color soft;
+
+  Color get color => switch (this) {
+    low => CustomColors.success,
+    medium => CustomColors.tealMuted,
+    high => CustomColors.warning,
+    critical => CustomColors.error,
+  };
+
+  Color get soft => switch (this) {
+    low => CustomColors.successSoft,
+    medium => CustomColors.infoSoft,
+    high => CustomColors.warningSoft,
+    critical => CustomColors.errorSoft,
+  };
 
   static Urgency parse(String? value) =>
       Urgency.values.firstWhere((u) => u.wire == value, orElse: () => Urgency.medium);

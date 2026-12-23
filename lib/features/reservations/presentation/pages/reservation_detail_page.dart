@@ -217,14 +217,14 @@ class _ReservationDetailPageState extends ConsumerState<ReservationDetailPage> {
                   Expanded(
                     child: _Stamp(label: 'Llegada', day: r.checkInDate, time: r.checkInTime),
                   ),
-                  const Icon(CustomIcons.arrowForward, color: CustomColors.textMuted, size: 18),
+                  Icon(CustomIcons.arrowForward, color: CustomColors.textMuted, size: 18),
                   const SizedBox(width: 16),
                   Expanded(
                     child: _Stamp(label: 'Salida', day: r.checkOutDate, time: r.checkOutTime),
                   ),
                 ],
               ),
-              const Divider(height: 28, color: CustomColors.divider),
+              Divider(height: 28, color: CustomColors.divider),
               Row(
                 children: [
                   Expanded(
@@ -264,7 +264,7 @@ class _ReservationDetailPageState extends ConsumerState<ReservationDetailPage> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(CustomIcons.notes, size: 18, color: CustomColors.tealMuted),
+                      Icon(CustomIcons.notes, size: 18, color: CustomColors.tealMuted),
                       const SizedBox(width: 8),
                       Expanded(child: Text(r.notes!, style: CustomTypography.body.copyWith(fontSize: 14))),
                     ],
@@ -594,7 +594,7 @@ class _InspectionTile extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(CustomIcons.inspection, size: 20, color: CustomColors.tealMuted),
+              Icon(CustomIcons.inspection, size: 20, color: CustomColors.tealMuted),
               const SizedBox(width: 10),
               Expanded(child: Text(i.label, style: CustomTypography.cardTitle.copyWith(fontSize: 15))),
               Text(

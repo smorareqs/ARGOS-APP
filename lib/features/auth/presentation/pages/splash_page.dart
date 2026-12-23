@@ -14,7 +14,7 @@ class SplashPage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ArgosLogo(size: 44, color: Colors.white),
+            ArgosLogo(size: 44, color: Colors.white),
             const SizedBox(height: CustomDimensions.spacingXl),
             SizedBox(
               width: 22,

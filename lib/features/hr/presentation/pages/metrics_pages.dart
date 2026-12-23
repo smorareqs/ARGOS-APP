@@ -184,7 +184,7 @@ class _TeamMetricsPageState extends ConsumerState<TeamMetricsPage> {
               child: Column(
                 children: [
                   for (final (i, p) in t.people.where((p) => p.roleKey == role.$1).indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
+                    if (i > 0) Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
                     _RankRow(person: p),
                   ],
                 ],

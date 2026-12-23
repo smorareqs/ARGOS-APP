@@ -9,15 +9,17 @@ class ProgressBar extends StatelessWidget {
     super.key,
     required this.value,
     this.height = 6,
-    this.trackColor = CustomColors.track,
-    this.fillColor = CustomColors.secondary,
-  });
+    Color? trackColor,
+    Color? fillColor,
+  }) : _trackColor = trackColor, _fillColor = fillColor;
 
   /// Progreso en el rango 0.0 – 1.0.
   final double value;
   final double height;
-  final Color trackColor;
-  final Color fillColor;
+  final Color? _trackColor;
+  Color get trackColor => _trackColor ?? CustomColors.track;
+  final Color? _fillColor;
+  Color get fillColor => _fillColor ?? CustomColors.secondary;
 
   @override
   Widget build(BuildContext context) {

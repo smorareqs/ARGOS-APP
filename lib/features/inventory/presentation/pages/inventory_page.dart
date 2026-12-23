@@ -121,7 +121,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               child: Column(
                 children: [
                   for (final (i, c) in shown.indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: CustomColors.divider),
+                    if (i > 0) Divider(height: 1, color: CustomColors.divider),
                     _CustodyTile(entry: c),
                   ],
                 ],
@@ -136,7 +136,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
               child: Column(
                 children: [
                   for (final (i, r) in inv.requests.take(10).indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: CustomColors.divider),
+                    if (i > 0) Divider(height: 1, color: CustomColors.divider),
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Row(
@@ -189,7 +189,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                   if (widget.showBack)
                     IconButton(
                       tooltip: 'Volver',
-                      icon: const Icon(CustomIcons.arrowBack, color: CustomColors.primary),
+                      icon: Icon(CustomIcons.arrowBack, color: CustomColors.primary),
                       onPressed: () => context.pop(),
                     ),
                   Expanded(child: Text('Inventario', style: CustomTypography.pageTitle)),
@@ -329,7 +329,7 @@ class _CheckoutSheetState extends ConsumerState<_CheckoutSheet> {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: CustomColors.divider),
+              separatorBuilder: (_, _) => Divider(height: 1, color: CustomColors.divider),
               itemBuilder: (context, i) {
                 final it = items[i];
                 final max = it.available.floor();
@@ -432,7 +432,7 @@ class _RestockSheetState extends ConsumerState<_RestockSheet> {
             child: ListView.separated(
               shrinkWrap: true,
               itemCount: items.length,
-              separatorBuilder: (_, _) => const Divider(height: 1, color: CustomColors.divider),
+              separatorBuilder: (_, _) => Divider(height: 1, color: CustomColors.divider),
               itemBuilder: (context, i) {
                 final it = items[i];
                 return Padding(
