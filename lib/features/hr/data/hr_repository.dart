@@ -29,6 +29,30 @@ class HrRepository {
         ),
       );
 
+  /// Por qué llegué tarde (se puede corregir mientras nadie decida).
+  Future<AttendanceRecord> justify(String recordId, {required String reason, required String note}) async => AttendanceRecord.fromJson(
+    _map(
+      await _call(() => _dio.put<dynamic>('/attendance/$recordId/justification', data: {'reason': reason, 'note': note.trim()})),
+    ),
+  );
+
+  /// Llegadas tarde justificadas del equipo (hr.attendance.review).
+  Future<JustificationList> justifications() async =>
+      JustificationList.fromJson(_map(await _call(() => _dio.get<dynamic>('/attendance/justifications'))));
+
+  /// Dice si la justificación es válida. [change] cambia una ya decidida.
+  Future<AttendanceRecord> decideJustification(String id, {required bool accept, String note = '', bool change = false}) async =>
+      AttendanceRecord.fromJson(
+        _map(
+          await _call(
+            () => _dio.post<dynamic>(
+              '/attendance/justifications/$id/decide',
+              data: {'accept': accept, if (note.trim().isNotEmpty) 'note': note.trim(), if (change) 'change': true},
+            ),
+          ),
+        ),
+      );
+
   /// C1: quién marcó ese día (solo con tasks.assign o RRHH).
   Future<List<AttendanceRecord>> day(String date) async => [
     for (final it in _list(await _call(() => _dio.get<dynamic>('/attendance/day', queryParameters: {'date': date}))))
@@ -99,6 +123,12 @@ void _refreshOn(Ref ref, bool Function(String type) match) {
 final myAttendanceProvider = FutureProvider.autoDispose.family<AttendanceMonth, String>((ref, month) {
   _refreshOn(ref, (t) => t.startsWith('attendance'));
   return ref.watch(hrRepositoryProvider).myAttendance(month);
+});
+
+/// Llegadas tarde justificadas, para quien las revisa.
+final justificationsProvider = FutureProvider.autoDispose<JustificationList>((ref) {
+  _refreshOn(ref, (t) => t == 'attendance_justified');
+  return ref.watch(hrRepositoryProvider).justifications();
 });
 
 /// C1 · Quién marcó ese día (`yyyy-mm-dd`). Vacío si la sesión no puede verlo.

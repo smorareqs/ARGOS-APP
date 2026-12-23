@@ -171,6 +171,8 @@ Detalle y contratos en [fase07.md](fase07.md).
 | tenant | `0015_task_queue_chat_media` (antes `0012`; ver abajo) | B | 7 |
 | tenant | `0013_roster_plan` | A | 7 |
 | tenant | `0014_evaluations` | A | 7 |
+| tenant | `0018_attendance_justifications` | B | 7 |
+| shared | `0008_role_overrides_sound` (de B, a petición de Chris; toca `roles` y `memberships`) | B | 8 |
 
 Las migraciones se aplican por número: cada migración de B de una fase va después de la
 de A de la misma fase (o de la anterior de B si A no tiene en esa fase, como en la 6) y

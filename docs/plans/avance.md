@@ -1000,3 +1000,36 @@ Para B:
   vacíos ya no borran su correo ni su teléfono.
 * [B] iOS mínimo 15.5 (lo pide ML Kit); `ios/Podfile` ya va en el repositorio. Se queda en la versión
   0.16.0 del lector: desde la 0.17 pide Flutter 3.44. Pendiente: probar con varios DPI reales.
+
+### 2026-12-23 · Justificar llegadas tarde
+
+* [B] **Al marcar tarde, la app pregunta por qué.** El colaborador elige un motivo y lo explica, o lo deja
+  para después (hasta 7 días). Llega un aviso a quienes tengan `hr.attendance.review` (administrador y
+  supervisor), que en **Más → Llegadas tarde** deciden si es válida. El rechazo pide motivo y el
+  colaborador recibe la respuesta. Una decisión se puede cambiar; queda en la bitácora.
+* [B] **Una justificación aceptada no cuenta como llegada tarde** en `late_count` (va en `excused_count`).
+  No cambia el marcaje, las horas ni la nómina.
+* [B] **"Tarde" ahora sale del cuadro de turnos** (armado a mano, cambios, rotación u horario semanal, y
+  permisos por horas) y se guarda al marcar. Antes solo miraba el horario semanal, así que a quien rota
+  nunca le salía tarde. Solo cuenta el primer marcaje del turno.
+* [B] La tolerancia es de la empresa: `late_grace_minutes` en `/tenants/{id}/settings` (10 por defecto).
+* [B] Migración `tenant/0018_attendance_justifications`. Debe publicarse junto con la 0015, 0016 y 0017 o
+  después: el migrador no aplica un número menor que el último aplicado.
+* API: `PUT /attendance/{id}/justification`, `GET /attendance/justifications` y
+  `POST /attendance/justifications/{id}/decide`. `GET /attendance/day` no incluye el motivo.
+
+**Para A:** la web aún no muestra ni decide justificaciones; `GET /attendance` ya trae `justification`,
+`minutes_late` y `scheduled_start_at` en cada marcaje.
+
+### 2026-12-23 · Configuración por el administrador (fase08.md)
+
+* [B] **Más → Configuración** en la app: roles y permisos, colores, sonido de los avisos y horarios. Cada parte
+  dice qué roles la pueden cambiar y el administrador se la da a otros con un interruptor.
+* [B] **Los permisos de los roles del sistema ya se ajustan por empresa** (menos Administrador), y se
+  restablecen a los de ARGOS.
+* [B] **La app toma los colores de la empresa.** Hay seis combinaciones listas, entre ellas Entre Arenas, y
+  colores propios con vista previa. Los demás teléfonos cambian al momento.
+* [B] **Sonido propio de notificación**, cuatro a elegir, más el del teléfono y sin sonido.
+* [B] Web: pestaña Avisos, tolerancia de llegadas tarde, permisos de los roles del sistema editables y cada
+  pestaña según su permiso.
+* [B] Migración `shared/0008_role_overrides_sound` (la carpeta es de A; se avisó en reparto.md).

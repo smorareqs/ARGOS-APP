@@ -93,6 +93,7 @@ class RouterNotifier extends ChangeNotifier {
             path.startsWith('/reservations/') ||
             path.startsWith('/guests/') ||
             path == '/attendance' ||
+            path == '/attendance/justifications' ||
             path == '/payslips' ||
             path == '/disciplinary' ||
             path.startsWith('/disciplinary/') ||

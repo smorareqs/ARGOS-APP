@@ -99,7 +99,7 @@ class _AppearancePageState extends ConsumerState<AppearancePage> {
                 ),
               ),
               const SizedBox(height: 24),
-              const SectionHeader(title: 'Tus propios colores'),
+              const SectionHeader(title: 'Colores propios'),
               const SizedBox(height: 12),
               AppCard(
                 padding: EdgeInsets.zero,
