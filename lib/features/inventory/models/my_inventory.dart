@@ -27,6 +27,7 @@ class CustodyEntry {
     required this.qty,
     required this.returnable,
     required this.since,
+    this.washable = false,
   });
 
   factory CustodyEntry.fromJson(Map<String, dynamic> j) => CustodyEntry(
@@ -36,6 +37,7 @@ class CustodyEntry {
     unit: '${j['unit'] ?? ''}',
     qty: _num(j['qty'] ?? j['quantity']),
     returnable: j['returnable'] as bool? ?? false,
+    washable: j['washable'] as bool? ?? false,
     since: DateTime.tryParse('${j['since']}')?.toLocal(),
   );
 
@@ -45,6 +47,9 @@ class CustodyEntry {
   final String unit;
   final double qty;
   final bool returnable;
+
+  /// Lleva control de sucios (blancos).
+  final bool washable;
   final DateTime? since;
 }
 
@@ -58,6 +63,7 @@ class StockItem {
     required this.unit,
     required this.available,
     this.min = 0,
+    this.washable = false,
   });
 
   final String id;
@@ -69,6 +75,9 @@ class StockItem {
 
   /// Existencia mínima por bodega (alerta `low_stock`).
   final double min;
+
+  /// Lleva control de sucios (blancos).
+  final bool washable;
 }
 
 class InventoryWarehouse {
@@ -168,6 +177,7 @@ class MyInventory {
           unit: '${i['unit'] ?? ''}',
           available: stock['${i['id']}'] ?? 0,
           min: _num(i['min']),
+          washable: i['washable'] as bool? ?? false,
         ),
     ];
   }

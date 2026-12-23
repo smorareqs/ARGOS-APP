@@ -4,6 +4,8 @@ import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:argos_app/features/tasks/data/datasources/tasks_remote_datasource.dart';
 import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
+part 'linens_mock.dart';
+
 /// Rutas simuladas de tareas e inventario (fase02 §4) con la misma forma
 /// que el backend real (`TaskRead`, `TaskDetail`, `MyInventory`).
 ///
@@ -40,7 +42,15 @@ void registerTasksMockRoutes(MockBackend backend, {DateTime Function()? clock}) 
     ..on('GET', '/properties/{id}/access-info', api.accessInfo)
     ..on('GET', '/inventory/me', api.myInventory)
     ..on('POST', '/inventory/movements', api.movement)
-    ..on('POST', '/inventory/restock-requests', api.restock);
+    ..on('POST', '/inventory/restock-requests', api.restock)
+    ..on('GET', '/inventory/linens', api.linens)
+    ..on('PATCH', '/inventory/items/{id}', api.updateItem)
+    ..on('GET', '/inventory/laundry', api.laundry)
+    ..on('POST', '/inventory/laundry', api.moveLaundry)
+    ..on('GET', '/inventory/purchases', api.purchases)
+    ..on('POST', '/inventory/purchases', api.createPurchase)
+    ..on('PATCH', '/inventory/purchases/{id}', api.updatePurchase)
+    ..on('POST', '/inventory/purchases/{id}/void', api.voidPurchase);
 }
 
 const _properties = [
@@ -111,7 +121,10 @@ const _team = [
   ('u-luis', 'Luis Pérez', 'maintenance'),
 ];
 
-const _catalog = [
+/// (id, código, nombre, categoría, unidad, existencia inicial).
+typedef _CatalogItem = (String, String, String, String, String, double);
+
+const _catalog = <_CatalogItem>[
   ('it-toa-ban', 'TOA-BAN', 'Toalla de baño', 'linens', 'unidad', 64.0),
   ('it-toa-man', 'TOA-MAN', 'Toalla de manos', 'linens', 'unidad', 48.0),
   ('it-sab-que', 'SAB-QUE', 'Juego de sábanas queen', 'linens', 'juego', 26.0),
@@ -129,6 +142,7 @@ class _MockTasksApi {
     for (final c in _catalog) {
       _stock[c.$1] = c.$6;
     }
+    _seedLinens();
   }
 
   final DateTime Function() _now;
@@ -140,6 +154,16 @@ class _MockTasksApi {
   final _custody = <String, Map<String, double>>{};
   final _custodySince = <String, String>{};
   final _stock = <String, double>{};
+
+  /// Artículos: el catálogo más los que se dan de alta al comprar.
+  final _items = <_CatalogItem>[..._catalog];
+  final _mins = <String, double>{};
+
+  /// Lo sucio y lo que está en lavandería, por artículo.
+  final _dirty = <String, double>{};
+  final _washing = <String, double>{};
+  final _laundryLog = <Map<String, dynamic>>[];
+  final _purchases = <Map<String, dynamic>>[];
   final _requests = <String, List<Map<String, dynamic>>>{};
 
   // ── Sesión ────────────────────────────────────────────
@@ -364,7 +388,14 @@ class _MockTasksApi {
       if (accounted - e.value > 0.0005) {
         return MockResponse.problem(422, 'Declaraste más ${item.$3} de los que tienes.');
       }
-      _stock[e.key] = (_stock[e.key] ?? 0) + n('returned');
+      if (n('soiled') > n('returned') || (n('soiled') > 0 && item.$4 != 'linens')) {
+        return MockResponse.problem(422, 'Lo sucio no puede pasar de lo que devuelves.');
+      }
+      _stock[e.key] = (_stock[e.key] ?? 0) + n('returned') - n('soiled');
+      if (n('soiled') > 0) {
+        _dirty[e.key] = (_dirty[e.key] ?? 0) + n('soiled');
+        _logLaundry('soiled', e.key, n('soiled'), who.$2, task: (t['number'] as num?)?.toInt());
+      }
       if (e.value - accounted > 0.0005) missing.add('${item.$3} ${_num(e.value - accounted)}');
       if (n('kept') > 0.0005) {
         custody[e.key] = n('kept');
@@ -667,22 +698,24 @@ class _MockTasksApi {
             'item_name': _item_(e.key)!.$3,
             'category': _item_(e.key)!.$4,
             'returnable': _returnable(_item_(e.key)!.$4),
+            'washable': _item_(e.key)!.$4 == 'linens',
             'unit': _item_(e.key)!.$5,
             'qty': e.value,
             'since': _custodySince[who.$1] ?? _iso(),
           },
       ],
       'items': [
-        for (final c in _catalog)
+        for (final c in _items)
           {
             'id': c.$1,
             'sku': c.$2,
             'name': c.$3,
             'category': c.$4,
             'unit': c.$5,
-            'min': 10,
+            'min': _mins[c.$1] ?? 10,
             'total': _stock[c.$1],
             'returnable': _returnable(c.$4),
+            'washable': c.$4 == 'linens',
             'is_active': true,
           },
       ],
@@ -690,7 +723,7 @@ class _MockTasksApi {
         {'id': 'wh-central', 'name': 'Bodega central', 'property_id': null, 'property_code': null, 'is_active': true},
       ],
       'stock': [
-        for (final c in _catalog) {'item_id': c.$1, 'warehouse_id': 'wh-central', 'qty': _stock[c.$1]},
+        for (final c in _items) {'item_id': c.$1, 'warehouse_id': 'wh-central', 'qty': _stock[c.$1]},
       ],
       'requests': _requests[who.$1] ?? const [],
     };
@@ -781,6 +814,7 @@ class _MockTasksApi {
             'unit': _item_(e.key)!.$5,
             'category': _item_(e.key)!.$4,
             'returnable': _returnable(_item_(e.key)!.$4),
+            'washable': _item_(e.key)!.$4 == 'linens',
             'quantity': e.value,
           },
       ],
@@ -812,8 +846,8 @@ class _MockTasksApi {
 
   String _iso() => _now().toUtc().toIso8601String();
 
-  static (String, String, String, String, String, double)? _item_(String id) =>
-      _catalog.where((c) => c.$1 == id).firstOrNull;
+  _CatalogItem? _item_(String id) =>
+      _items.where((c) => c.$1 == id).firstOrNull;
 
   static bool _returnable(String category) => category == 'linens' || category == 'keys';
 }

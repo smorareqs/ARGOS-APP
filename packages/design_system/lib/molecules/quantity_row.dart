@@ -20,6 +20,8 @@ class QuantityRow extends StatelessWidget {
     this.sku,
     this.kept = 0,
     this.onKeptChanged,
+    this.soiled = 0,
+    this.onSoiledChanged,
   });
 
   final String name;
@@ -37,6 +39,11 @@ class QuantityRow extends StatelessWidget {
   /// [onKeptChanged] se muestra un tercer contador "Me quedo".
   final int kept;
   final ValueChanged<int>? onKeptChanged;
+
+  /// De lo devuelto, lo que va sucio. Con [onSoiledChanged] se muestra su
+  /// contador en cuanto se devuelve algo.
+  final int soiled;
+  final ValueChanged<int>? onSoiledChanged;
 
   /// Positiva: faltan unidades; negativa: sobran.
   int get difference => custody - returned - consumed - kept;
@@ -114,6 +121,25 @@ class QuantityRow extends StatelessWidget {
               ),
             ],
           ),
+          if (onSoiledChanged != null && returned > 0) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'DE ESOS, VAN SUCIOS',
+                    style: CustomTypography.label,
+                  ),
+                ),
+                NumberStepper(
+                  value: soiled,
+                  max: returned,
+                  semanticLabel: 'Sucios de $name',
+                  onChanged: onSoiledChanged,
+                ),
+              ],
+            ),
+          ],
           if (onKeptChanged != null) ...[
             const SizedBox(height: 12),
             Row(

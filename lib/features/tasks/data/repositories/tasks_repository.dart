@@ -49,6 +49,7 @@ class CustodyReturn {
     required this.returned,
     required this.consumed,
     required this.kept,
+    this.soiled = 0,
   });
 
   final String itemId;
@@ -56,11 +57,15 @@ class CustodyReturn {
   final double consumed;
   final double kept;
 
+  /// De lo devuelto, cuánto va sucio a lavandería.
+  final double soiled;
+
   Map<String, Object> toJson() => {
     'item_id': itemId,
     'returned': returned,
     'consumed': consumed,
     'kept': kept,
+    if (soiled > 0) 'soiled': soiled,
   };
 }
 

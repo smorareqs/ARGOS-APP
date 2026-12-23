@@ -113,6 +113,7 @@ class CustodyLine {
     required this.category,
     required this.returnable,
     required this.quantity,
+    this.washable = false,
   });
 
   factory CustodyLine.fromJson(Map<String, dynamic> json) => CustodyLine(
@@ -121,6 +122,7 @@ class CustodyLine {
     unit: '${json['unit'] ?? ''}',
     category: '${json['category'] ?? ''}',
     returnable: json['returnable'] as bool? ?? false,
+    washable: json['washable'] as bool? ?? false,
     quantity: ((json['quantity'] ?? json['qty']) as num?)?.toDouble() ?? 0,
   );
 
@@ -131,6 +133,9 @@ class CustodyLine {
 
   /// Blancos y llaves: se devuelven completos.
   final bool returnable;
+
+  /// Puede devolverse sucio (blancos).
+  final bool washable;
   final double quantity;
 }
 
