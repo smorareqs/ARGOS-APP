@@ -1,6 +1,7 @@
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
+import 'package:argos_app/features/hr/presentation/widgets/justifications_tile.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -69,6 +70,7 @@ class MorePage extends ConsumerWidget {
                     subtitle: 'Ocupación, limpiezas e incidencias por propiedad',
                     onTap: () => context.push('/reports'),
                   ),
+                if (session.permissions.contains('hr.attendance.review')) const JustificationsTile(),
                 if (session.permissions.contains('hr.attendance.own'))
                   AppListTile(
                     icon: CustomIcons.time,

@@ -6,6 +6,7 @@ import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
 import 'package:argos_app/features/hr/presentation/widgets/hr_widgets.dart';
+import 'package:argos_app/features/hr/presentation/widgets/late_justification.dart';
 import 'package:argos_app/features/hr/presentation/widgets/punch_selfies.dart';
 import 'package:argos_app/features/tickets/presentation/widgets/draft_photos.dart';
 import 'package:argos_app/features/uploads/data/repositories/upload_queue.dart';
@@ -70,6 +71,10 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
       await _photo.discard(_queue);
       ref.invalidate(myAttendanceProvider(monthKey(DateTime.now())));
       if (!mounted) return;
+      if (entering && r.canJustify && r.justification == null) {
+        await _justify(r);
+        return;
+      }
       showToast(
         context,
         entering
@@ -87,6 +92,16 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _justify(AttendanceRecord r) async {
+    final sent = await showJustifySheet(context, r);
+    if (!mounted) return;
+    ref.invalidate(myAttendanceProvider(_key));
+    showToast(
+      context,
+      sent ? 'Justificación enviada. Te avisamos cuando la revisen.' : 'Entrada registrada a las ${hm(r.clockIn)}.',
+    );
   }
 
   void _moveMonth(int delta) => setState(() => _month = DateTime(_month.year, _month.month + delta));
@@ -120,6 +135,10 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               onPhoto: () => _photo.take(context, ref, module: 'attendance', kind: 'selfie', title: 'Foto del marcaje', maxPhotos: 1),
               onRemovePhoto: () => _photo.discard(_queue),
             ),
+            if (data.items.where((r) => r.canJustify && r.justification == null).firstOrNull case final r?) ...[
+              const SizedBox(height: 14),
+              LatePrompt(record: r, onTap: () => _justify(r)),
+            ],
             const SizedBox(height: 22),
           ],
           _MonthBar(label: monthLabel(_month), onPrev: () => _moveMonth(-1), onNext: _isCurrent ? null : () => _moveMonth(1)),
@@ -136,7 +155,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
             ],
           ),
           const SizedBox(height: 10),
-          _LateStrip(count: data.lateCount),
+          _LateStrip(count: data.lateCount, excused: data.excusedCount, grace: data.graceMinutes),
           const SizedBox(height: 22),
           SectionHeader(title: 'Historial · ${data.items.length}'),
           const SizedBox(height: 8),
@@ -149,7 +168,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
                 children: [
                   for (var i = 0; i < data.items.length; i++) ...[
                     if (i > 0) const Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
-                    _HistoryRow(record: data.items[i], now: now),
+                    _HistoryRow(record: data.items[i], now: now, onJustify: () => _justify(data.items[i])),
                   ],
                 ],
               ),
@@ -379,9 +398,11 @@ class _MonthBar extends StatelessWidget {
 }
 
 class _LateStrip extends StatelessWidget {
-  const _LateStrip({required this.count});
+  const _LateStrip({required this.count, required this.excused, required this.grace});
 
   final int count;
+  final int excused;
+  final int grace;
 
   @override
   Widget build(BuildContext context) {
@@ -398,11 +419,14 @@ class _LateStrip extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              ok
-                  ? 'Ninguna llegada tarde este mes. ¡Bien!'
-                  : count == 1
-                  ? '1 llegada tarde este mes (más de 10 min después de tu horario).'
-                  : '$count llegadas tarde este mes (más de 10 min después de tu horario).',
+              [
+                if (ok)
+                  excused == 0 ? 'Ninguna llegada tarde este mes. ¡Bien!' : 'Ninguna llegada tarde sin justificar este mes.'
+                else
+                  '${count == 1 ? '1 llegada tarde' : '$count llegadas tarde'} este mes'
+                      '${grace == 0 ? '.' : ' (más de $grace min después de tu horario).'}',
+                if (excused > 0) excused == 1 ? '1 justificada.' : '$excused justificadas.',
+              ].join(' '),
               style: CustomTypography.bodySmall.copyWith(color: CustomColors.textPrimary),
             ),
           ),
@@ -413,10 +437,11 @@ class _LateStrip extends StatelessWidget {
 }
 
 class _HistoryRow extends StatelessWidget {
-  const _HistoryRow({required this.record, required this.now});
+  const _HistoryRow({required this.record, required this.now, required this.onJustify});
 
   final AttendanceRecord record;
   final DateTime now;
+  final VoidCallback onJustify;
 
   @override
   Widget build(BuildContext context) {
@@ -424,7 +449,10 @@ class _HistoryRow extends StatelessWidget {
     final day = DateTime.tryParse(r.date) ?? r.clockIn;
     final tags = <Widget>[
       if (r.open) const StatusBadge(label: 'En curso', variant: StatusBadgeVariant.inProgress),
-      if (r.late) const StatusBadge(label: 'Tarde', variant: StatusBadgeVariant.incident),
+      if (r.late)
+        r.justification?.accepted ?? false
+            ? const StatusBadge(label: 'Tarde justificada', variant: StatusBadgeVariant.operative)
+            : const StatusBadge(label: 'Tarde', variant: StatusBadgeVariant.incident),
       if (r.autoclosed) const StatusBadge(label: 'Sin salida', variant: StatusBadgeVariant.incident),
       if (r.manual) const StatusBadge(label: 'Corregido'),
     ];
@@ -451,6 +479,10 @@ class _HistoryRow extends StatelessWidget {
                   style: CustomTypography.body.copyWith(color: CustomColors.textPrimary, fontWeight: FontWeight.w600),
                 ),
                 if (tags.isNotEmpty) ...[const SizedBox(height: 6), Wrap(spacing: 6, runSpacing: 6, children: tags)],
+                if (r.justification != null || r.canJustify) ...[
+                  const SizedBox(height: 8),
+                  JustificationStatus(record: r, onJustify: onJustify),
+                ],
                 if (r.editReason != null) ...[
                   const SizedBox(height: 4),
                   Text('Nota de RRHH: ${r.editReason}', style: CustomTypography.bodySmall),

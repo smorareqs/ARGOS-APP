@@ -987,3 +987,23 @@ Para B:
   llave. Decisiones y referencias en `WEB/docs/DISENO.md`.
 
 **Para B:** si la app muestra el plan, `price` puede ser `null`.
+
+### 2026-12-23 · Justificar llegadas tarde
+
+* [B] **Al marcar tarde, la app pregunta por qué.** El colaborador elige un motivo y lo explica, o lo deja
+  para después (hasta 7 días). Llega un aviso a quienes tengan `hr.attendance.review` (administrador y
+  supervisor), que en **Más → Llegadas tarde** deciden si es válida. El rechazo pide motivo y el
+  colaborador recibe la respuesta. Una decisión se puede cambiar; queda en la bitácora.
+* [B] **Una justificación aceptada no cuenta como llegada tarde** en `late_count` (va en `excused_count`).
+  No cambia el marcaje, las horas ni la nómina.
+* [B] **"Tarde" ahora sale del cuadro de turnos** (armado a mano, cambios, rotación u horario semanal, y
+  permisos por horas) y se guarda al marcar. Antes solo miraba el horario semanal, así que a quien rota
+  nunca le salía tarde. Solo cuenta el primer marcaje del turno.
+* [B] La tolerancia es de la empresa: `late_grace_minutes` en `/tenants/{id}/settings` (10 por defecto).
+* [B] Migración `tenant/0018_attendance_justifications`. Debe publicarse junto con la 0015, 0016 y 0017 o
+  después: el migrador no aplica un número menor que el último aplicado.
+* API: `PUT /attendance/{id}/justification`, `GET /attendance/justifications` y
+  `POST /attendance/justifications/{id}/decide`. `GET /attendance/day` no incluye el motivo.
+
+**Para A:** la web aún no muestra ni decide justificaciones; `GET /attendance` ya trae `justification`,
+`minutes_late` y `scheduled_start_at` en cada marcaje.
