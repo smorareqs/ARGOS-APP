@@ -151,7 +151,8 @@ class _ParkingPageState extends ConsumerState<ParkingPage> {
         ),
       for (final MapEntry(key: place, value: group) in byPlace.entries) ...[
         const SizedBox(height: 22),
-        SectionHeader(title: place.isEmpty ? 'Espacios' : place),
+        // Completo: el nivel va al final y SectionHeader lo recortaría.
+        Text(place.isEmpty ? 'Espacios' : place, style: CustomTypography.sectionTitle),
         const SizedBox(height: 10),
         AppCard(
           padding: EdgeInsets.zero,

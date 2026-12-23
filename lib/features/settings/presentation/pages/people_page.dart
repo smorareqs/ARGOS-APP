@@ -47,7 +47,7 @@ class PeoplePage extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (people.invitations.isNotEmpty) ...[
-                const SectionHeader(title: 'Invitaciones enviadas'),
+                const SectionHeader(title: 'Invitaciones'),
                 const SizedBox(height: 12),
                 AppCard(
                   padding: EdgeInsets.zero,
