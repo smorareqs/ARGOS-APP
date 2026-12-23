@@ -48,7 +48,9 @@
 	<key>NSCameraUsageDescription</key>
 	<string>ARGOS usa la cámara para las fotos de evidencia, de documentos y de incidencias.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>ARGOS guarda y adjunta fotos de evidencia.</string>
+	<string>ARGOS adjunta fotos y videos de tu galería en el chat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ARGOS graba el sonido de los videos que mandas por el chat.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ARGOS registra tu ubicación al marcar entrada y al iniciar una tarea.</string>
 	<key>NSFaceIDUsageDescription</key>

@@ -66,6 +66,37 @@ class UploadQueue {
     await dir.create(recursive: true);
     final file = File(p.join(dir.path, '$id.jpg'));
     await file.writeAsBytes(bytes, flush: true);
+    return _insert(id, file, bytes.length, module, kind, entityType, entityId, contentType);
+  }
+
+  /// Copia un archivo del teléfono (un video) a la carpeta de la cola y lo
+  /// pone en cola sin cargarlo entero en memoria. Devuelve su id.
+  Future<String> enqueueFile({
+    required String path,
+    required String module,
+    required String kind,
+    required String entityType,
+    required String entityId,
+    required String contentType,
+  }) async {
+    final id = const Uuid().v4();
+    final dir = Directory(p.join((await _storageDir()).path, 'uploads'));
+    await dir.create(recursive: true);
+    final ext = p.extension(path).isEmpty ? '.bin' : p.extension(path).toLowerCase();
+    final file = await File(path).copy(p.join(dir.path, '$id$ext'));
+    return _insert(id, file, await file.length(), module, kind, entityType, entityId, contentType);
+  }
+
+  Future<String> _insert(
+    String id,
+    File file,
+    int size,
+    String module,
+    String kind,
+    String entityType,
+    String entityId,
+    String contentType,
+  ) async {
 
     await _db
         .into(_db.pendingUploads)
@@ -78,7 +109,7 @@ class UploadQueue {
             entityType: entityType,
             entityId: entityId,
             contentType: contentType,
-            sizeBytes: bytes.length,
+            sizeBytes: size,
             status: UploadStatus.queued.name,
             createdAt: _now(),
           ),

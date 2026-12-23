@@ -43,7 +43,16 @@ const _guestName = 'Tomás Reyes';
 const _guestStay = 'res-tomas';
 
 class _Msg {
-  _Msg(this.id, this.conv, this.senderType, this.senderId, this.senderName, this.at, {this.body, this.fileUrl});
+  _Msg(
+    this.id,
+    this.conv,
+    this.senderType,
+    this.senderId,
+    this.senderName,
+    this.at, {
+    this.body,
+    this.files = const [],
+  });
 
   final String id;
   final String conv;
@@ -52,7 +61,8 @@ class _Msg {
   final String senderName;
   final DateTime at;
   final String? body;
-  final String? fileUrl;
+  /// Adjuntos (fase 7): file_id de cada uno.
+  final List<String> files;
 }
 
 class _Conv {
@@ -192,6 +202,13 @@ class _MockChat {
     return fn(req, token.substring(6));
   };
 
+  String _fileUrl(String id) => mockFileLocalPaths[id] ?? 'https://picsum.photos/seed/$id/800/600';
+
+  bool _isVideo(String id) {
+    final path = mockFileLocalPaths[id] ?? '';
+    return path.endsWith('.mp4') || path.endsWith('.mov') || path.endsWith('.webm');
+  }
+
   String _name(String id) => _staff.firstWhere((p) => p.$1 == id, orElse: () => (id, id, '')).$2;
 
   String _role(String id) => _staff.firstWhere((p) => p.$1 == id, orElse: () => (id, id, '')).$3;
@@ -205,7 +222,18 @@ class _MockChat {
     'sender_id': m.senderId,
     'sender_name': m.senderName,
     'body': m.body,
-    'file_url': m.fileUrl,
+    'file_url': m.files.isNotEmpty ? _fileUrl(m.files.first) : null,
+    'attachments': [
+      for (final f in m.files)
+        {
+          'file_id': f,
+          'kind': _isVideo(f) ? 'video' : 'image',
+          'content_type': _isVideo(f) ? 'video/mp4' : 'image/jpeg',
+          'url': _fileUrl(f),
+          'size_bytes': 0,
+          'name': _isVideo(f) ? 'Video' : 'Foto',
+        },
+    ],
     'created_at': m.at.toUtc().toIso8601String(),
     'mine': m.senderId == viewer,
   };
@@ -330,8 +358,12 @@ class _MockChat {
     if (c == null) return MockResponse.problem(404, 'No encontramos la conversación.');
     if (c.archived) return MockResponse.problem(409, 'La conversación está archivada.');
     final body = '${req.json['body'] ?? ''}'.trim();
-    final fileId = req.json['file_id'] as String?;
-    if (body.isEmpty && fileId == null) return MockResponse.problem(422, 'Escribe un mensaje o adjunta una foto.');
+    final files = <String>[
+      for (final f in (req.json['file_ids'] as List?) ?? const []) '$f',
+      if (req.json['file_ids'] == null && req.json['file_id'] != null) '${req.json['file_id']}',
+    ];
+    if (body.isEmpty && files.isEmpty) return MockResponse.problem(422, 'Escribe un mensaje o adjunta una foto.');
+    if (files.length > 10) return MockResponse.problem(422, 'Máximo 10 adjuntos por mensaje.');
     final m = _Msg(
       'm-${_seq++}',
       c.id,
@@ -340,7 +372,7 @@ class _MockChat {
       who.$2,
       _now(),
       body: body.isEmpty ? null : body,
-      fileUrl: fileId == null ? null : mockFileLocalPaths[fileId] ?? 'https://picsum.photos/seed/$fileId/800/600',
+      files: files,
     );
     _msgs.add(m);
     c.lastRead[who.$1] = m.at;

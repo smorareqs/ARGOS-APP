@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/chat/data/chat_repository.dart';
 import 'package:argos_app/features/chat/models/chat.dart';
+import 'package:argos_app/features/chat/presentation/widgets/chat_media.dart';
 import 'package:argos_app/features/guest/presentation/providers/guest_session.dart';
 import 'package:argos_app/features/hr/presentation/widgets/hr_widgets.dart';
 import 'package:argos_app/features/tickets/presentation/widgets/draft_photos.dart';
@@ -12,6 +13,7 @@ import 'package:argos_app/features/uploads/presentation/providers/upload_provide
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 
 /// B23 · Conversación del personal: burbujas por día, fotos, cargar
 /// anteriores al subir y escribir abajo. Archivada = solo lectura.
@@ -181,52 +183,66 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
     super.dispose();
   }
 
-  ImageProvider? _image(String? url) {
-    if (url == null || url.isEmpty) return null;
-    if (url.startsWith('/') || url.startsWith('file:')) return FileImage(File(url.replaceFirst('file://', '')));
-    return NetworkImage(url);
+  Future<void> _attach(int taken) async {
+    final source = await pickChatMediaSource(context);
+    if (source == null || !mounted) return;
+    final left = chatMaxAttachments - taken;
+    final entity = (_photo.entityType, _photo.entityId);
+    try {
+      switch (source) {
+        case ChatMediaSource.camera:
+          await _photo.take(context, ref, module: 'chat', kind: 'image', title: 'Fotos para el chat', maxPhotos: left);
+        case ChatMediaSource.video:
+          final v = await ImagePicker().pickVideo(source: ImageSource.camera, maxDuration: chatMaxVideoLength);
+          if (v != null) await _enqueueVideo(v.path);
+        case ChatMediaSource.gallery:
+          final picked = await ImagePicker().pickMultipleMedia(limit: left > 1 ? left : null);
+          for (final f in picked.take(left)) {
+            if (isVideoPath(f.path)) {
+              await _enqueueVideo(f.path);
+            } else {
+              final bytes = await shrinkGalleryPhoto(await f.readAsBytes());
+              await _queue.enqueue(bytes: bytes, module: 'chat', kind: 'image', entityType: entity.$1, entityId: entity.$2);
+            }
+          }
+      }
+    } catch (e) {
+      if (mounted) showToast(context, 'No se pudo adjuntar: $e');
+    }
   }
 
-  void _openImage(ImageProvider image) {
-    showDialog<void>(
-      context: context,
-      barrierColor: Colors.black87,
-      builder: (dialogContext) => Dialog.fullscreen(
-        backgroundColor: Colors.black,
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: InteractiveViewer(
-                child: Image(image: image, fit: BoxFit.contain),
-              ),
-            ),
-            Positioned(
-              top: 12,
-              left: 12,
-              child: SafeArea(
-                child: IconButton(
-                  tooltip: 'Cerrar',
-                  color: Colors.white,
-                  icon: const Icon(CustomIcons.close),
-                  onPressed: () => Navigator.of(dialogContext).pop(),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Future<void> _enqueueVideo(String path) async {
+    if (await File(path).length() > chatMaxVideoBytes) {
+      if (mounted) showToast(context, 'El video pesa más de 100 MB. Graba uno más corto.');
+      return;
+    }
+    await _queue.enqueueFile(
+      path: path,
+      module: 'chat',
+      kind: 'video',
+      entityType: _photo.entityType,
+      entityId: _photo.entityId,
+      contentType: videoContentType(path),
     );
   }
 
   Future<void> _send(List<PendingUpload> photos) async {
     final body = _text.text.trim();
-    final photo = photos.isEmpty ? null : photos.first;
-    if (body.isEmpty && photo?.fileId == null) return;
+    final ids = DraftPhotos.fileIds(photos);
+    if (body.isEmpty && ids.isEmpty) return;
     _text.clear();
+    final previews = [
+      for (final p in photos)
+        ChatAttachment(fileId: p.fileId ?? '', kind: isVideoPath(p.localPath) ? 'video' : 'image', url: p.localPath),
+    ];
     final ok = await ref
         .read(chatThreadProvider(widget.threadId).notifier)
-        .send(body: body, fileId: photo?.fileId, previewUrl: photo?.localPath);
-    if (photo != null && ok) await _queue.remove(photo.id);
+        .send(body: body, fileIds: ids, previews: previews);
+    if (ok) {
+      for (final p in photos) {
+        await _queue.remove(p.id);
+      }
+    }
     if (!ok && mounted) showToast(context, 'No se pudo enviar. Toca el mensaje para reintentar.');
   }
 
@@ -279,11 +295,8 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
           canSend: canSend,
           hintText: widget.allowPhotos ? 'Escribe un mensaje' : 'Escribe tu mensaje',
           onSend: () => _send(photos),
-          onCamera: !widget.allowPhotos || photos.isNotEmpty
-              ? null
-              : () =>
-                    _photo.take(context, ref, module: 'chat', kind: 'image', title: 'Foto para el chat', maxPhotos: 1),
-          attachment: photos.isEmpty ? null : _Attachment(upload: photos.first, queue: _queue),
+          onCamera: !widget.allowPhotos || photos.length >= chatMaxAttachments ? null : () => _attach(photos.length),
+          attachment: photos.isEmpty ? null : _Attachments(uploads: photos, queue: _queue),
         ),
       ],
     );
@@ -307,7 +320,9 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
           prev.mine == m.mine &&
           prev.senderId == m.senderId &&
           m.createdAt.difference(prev.createdAt).inMinutes < 5;
-      final image = _image(m.fileUrl);
+      final media = m.attachments;
+      final single = media.length == 1 && !media.first.isVideo ? chatImage(media.first.url) : null;
+      final grid = media.length > 1 || (media.length == 1 && media.first.isVideo);
       out.add(
         ChatBubble(
           key: ValueKey(m.id),
@@ -315,7 +330,8 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
           time: chatTime(m.createdAt),
           body: m.body,
           sender: widget.showSenders && !m.mine && !grouped && m.senderName.isNotEmpty ? m.senderName : null,
-          image: image,
+          image: single,
+          media: grid ? ChatMediaGrid(items: media, onOpen: (i) => openChatMedia(context, media, i)) : null,
           system: m.isSystem,
           grouped: grouped,
           state: switch (m.state) {
@@ -326,7 +342,7 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
           onRetry: m.state == MessageState.failed
               ? () => ref.read(chatThreadProvider(widget.threadId).notifier).retry(m)
               : null,
-          onOpenImage: image == null ? null : () => _openImage(image),
+          onOpenImage: single == null ? null : () => openChatMedia(context, media, 0),
         ),
       );
       if (!sameDay) out.add(ChatDayDivider(label: chatDayLabel(m.createdAt, now)));
@@ -335,38 +351,103 @@ class _ThreadViewState extends ConsumerState<_ThreadView> {
   }
 }
 
-/// La foto por mandar, con su estado de subida y para quitarla.
-class _Attachment extends StatelessWidget {
-  const _Attachment({required this.upload, required this.queue});
+/// Lo que se va a mandar, con su estado de subida y para quitarlo.
+class _Attachments extends StatelessWidget {
+  const _Attachments({required this.uploads, required this.queue});
 
-  final PendingUpload upload;
+  final List<PendingUpload> uploads;
   final UploadQueue queue;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final failed = uploads.where((u) => u.status == UploadStatus.error).toList();
+    final pending = uploads.where((u) => u.status != UploadStatus.done).length;
+    final videos = uploads.where((u) => isVideoPath(u.localPath)).length;
+    final photos = uploads.length - videos;
+    final what = [
+      if (photos > 0) photos == 1 ? '1 foto' : '$photos fotos',
+      if (videos > 0) videos == 1 ? '1 video' : '$videos videos',
+    ].join(' y ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        PhotoThumb(
-          image: FileImage(File(upload.localPath)),
-          size: 64,
-          status: switch (upload.status) {
-            UploadStatus.queued => PhotoUploadStatus.queued,
-            UploadStatus.uploading => PhotoUploadStatus.uploading,
-            UploadStatus.done => PhotoUploadStatus.done,
-            UploadStatus.error => PhotoUploadStatus.error,
-          },
-          progress: upload.progress,
-          onRetry: () => queue.retry(upload.id),
+        SizedBox(
+          height: 72,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: uploads.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) {
+              final u = uploads[i];
+              final video = isVideoPath(u.localPath);
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  if (video)
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(10)),
+                      alignment: Alignment.center,
+                      child: u.status == UploadStatus.done
+                          ? const Icon(CustomIcons.play, color: Colors.white)
+                          : u.status == UploadStatus.error
+                          ? IconButton(
+                              tooltip: 'Reintentar',
+                              onPressed: () => queue.retry(u.id),
+                              icon: Icon(CustomIcons.retry, color: CustomColors.error),
+                            )
+                          : SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(strokeWidth: 2, value: u.progress, color: Colors.white),
+                            ),
+                    )
+                  else
+                    PhotoThumb(
+                      image: FileImage(File(u.localPath)),
+                      size: 64,
+                      status: switch (u.status) {
+                        UploadStatus.queued => PhotoUploadStatus.queued,
+                        UploadStatus.uploading => PhotoUploadStatus.uploading,
+                        UploadStatus.done => PhotoUploadStatus.done,
+                        UploadStatus.error => PhotoUploadStatus.error,
+                      },
+                      progress: u.progress,
+                      onRetry: () => queue.retry(u.id),
+                    ),
+                  Positioned(
+                    top: -6,
+                    right: -6,
+                    child: Semantics(
+                      button: true,
+                      label: video ? 'Quitar video' : 'Quitar foto',
+                      child: GestureDetector(
+                        onTap: () => queue.remove(u.id),
+                        child: Container(
+                          width: 22,
+                          height: 22,
+                          decoration: BoxDecoration(color: CustomColors.textPrimary, shape: BoxShape.circle),
+                          child: const Icon(CustomIcons.close, size: 14, color: Colors.white),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(switch (upload.status) {
-            UploadStatus.done => 'Foto lista para enviar',
-            UploadStatus.error => upload.lastError ?? 'No se pudo subir. Toca para reintentar.',
-            _ => 'Subiendo foto…',
-          }, style: CustomTypography.bodySmall),
+        const SizedBox(height: 4),
+        Text(
+          failed.isNotEmpty
+              ? failed.first.lastError ?? 'No se pudo subir. Toca para reintentar.'
+              : pending > 0
+              ? 'Subiendo $what…'
+              : '${what[0].toUpperCase()}${what.substring(1)} para enviar',
+          style: CustomTypography.bodySmall,
         ),
-        AppIconButton(icon: CustomIcons.close, semanticLabel: 'Quitar foto', onPressed: () => queue.remove(upload.id)),
       ],
     );
   }
