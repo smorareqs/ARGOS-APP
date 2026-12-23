@@ -28,6 +28,10 @@ abstract interface class AuthRepository {
   /// (en cuyo caso borra la sesión local).
   Future<Either<AppFailure, Session>> restoreSession();
 
+  /// Vuelve a leer la sesión abierta (permisos, colores, sonido) sin rotar el
+  /// token.
+  Future<Either<AppFailure, Session>> reloadSession();
+
   Future<Either<AppFailure, LoginOutcome>> login({
     required String email,
     required String password,

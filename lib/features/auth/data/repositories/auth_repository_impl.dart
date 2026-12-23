@@ -110,6 +110,9 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Either<AppFailure, Session>> reloadSession() => _loadSession();
+
+  @override
   Future<Either<AppFailure, LoginOutcome>> login({
     required String email,
     required String password,

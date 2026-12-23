@@ -5,7 +5,9 @@ import 'package:argos_app/core/push/push_providers.dart';
 import 'package:argos_app/core/realtime/realtime_providers.dart';
 import 'package:argos_app/core/router/app_links.dart';
 import 'package:argos_app/core/router/app_router.dart';
+import 'package:argos_app/core/sound/notice_sound.dart';
 import 'package:argos_app/core/theme/app_theme.dart';
+import 'package:argos_app/features/auth/presentation/providers/session_sync.dart';
 import 'package:argos_app/features/notifications/models/app_notification.dart';
 import 'package:argos_app/features/notifications/presentation/providers/inbox_controller.dart';
 import 'package:argos_app/features/uploads/presentation/providers/upload_providers.dart';
@@ -30,6 +32,21 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
   void initState() {
     super.initState();
     _arrivals = ref.read(inboxProvider.notifier).arrivals.listen(_show);
+    CustomColors.applyBrand(ref.read(activeBrandProvider));
+    ref.listenManual(activeBrandProvider, (_, brand) => _repaint(brand));
+  }
+
+  /// Los colores no llegan por `Theme`, así que al cambiar la marca hay que
+  /// volver a construir todo lo que está en pantalla, también los `const`.
+  void _repaint(BrandPalette? brand) {
+    if (!CustomColors.applyBrand(brand) || !mounted) return;
+    void rebuild(Element element) {
+      element
+        ..markNeedsBuild()
+        ..visitChildren(rebuild);
+    }
+
+    rebuild(context as Element);
   }
 
   @override
@@ -49,6 +66,7 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
       ref.read(appRouterProvider).push(route == '/alerts' ? '/notifications' : route!);
     }
 
+    unawaited(ref.read(noticeSoundPlayerProvider).play(ref.read(activeNoticeSoundProvider)));
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -77,6 +95,8 @@ class _ArgosAppState extends ConsumerState<ArgosApp> {
     // Avisos al instante (WebSocket) y push del teléfono.
     ref.watch(realtimeRunnerProvider);
     ref.watch(pushRunnerProvider);
+    // Permisos, colores y sonido que cambia el administrador.
+    ref.watch(sessionSyncProvider);
 
     return MaterialApp.router(
       title: 'ARGOS',

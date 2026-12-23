@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:argos_app/core/network/mock/mock_backend.dart';
+import 'package:argos_app/features/settings/data/mock/mock_company.dart';
 
 /// Contraseña de todos los usuarios de demostración.
 const mockDemoPassword = 'argos123';
@@ -30,7 +31,7 @@ const mockDemoTotp = '123456';
 /// Los tokens describen su propio contenido, así que la sesión sobrevive a
 /// reiniciar la app aunque el backend simulado viva en memoria.
 void registerAuthMockRoutes(MockBackend backend, {DateTime Function()? clock}) {
-  final api = _MockAuthApi(clock ?? DateTime.now);
+  final api = _MockAuthApi(clock ?? DateTime.now, MockCompanies.of(backend));
   backend
     ..on('POST', '/auth/login', api.login)
     ..on('POST', '/auth/select-tenant', api.selectTenant)
@@ -106,75 +107,22 @@ const _garrent = _Tenant('7c1d0f2e-0002-4a51-9a0e-6a3f1c000002', 'Garrent', {
   'payroll': true,
 });
 
-const _roleNames = {
-  'admin': 'Administrador',
-  'supervisor': 'Supervisor',
-  'cleaner': 'Colaborador de limpieza',
-  'maintenance': 'Colaborador de mantenimiento',
-  'security': 'Seguridad',
-  'owner': 'Propietario',
-};
-
-/// Matriz de permisos por defecto (PRD 3.4).
-const _rolePermissions = <String, List<String>>{
-  'admin': [
-    'tenant.settings', 'tenant.billing', 'users.read', 'users.manage',
-    'roles.manage', 'properties.read', 'properties.manage',
-    'properties.access_info', 'tasks.read', 'tasks.manage', 'tasks.assign',
-    'tasks.execute', 'tasks.validate', 'inventory.read', 'inventory.manage',
-    'inventory.checkout', 'inventory.reconcile', 'maintenance.read',
-    'maintenance.report', 'maintenance.manage', 'maintenance.assign',
-    'maintenance.execute', 'reservations.read', 'reservations.manage',
-    'reservations.checkin', 'guests.read', 'guests.manage', 'guests.documents',
-    'deposits.read', 'deposits.manage', 'parking.read', 'parking.manage',
-    'shared_areas.manage', 'shared_areas.book', 'shared_areas.read',
-    'security.dashboard', 'hr.attendance.own', 'hr.attendance.manage',
-    'hr.payroll.manage', 'hr.payroll.export', 'hr.disciplinary.manage',
-    'metrics.own', 'metrics.team', 'metrics.all', 'alerts.read',
-    'alerts.manage', 'chat.internal', 'chat.guest', 'audit.read',
-    'reports.export',
-  ],
-  'supervisor': [
-    'users.read', 'properties.read', 'properties.access_info', 'tasks.read',
-    'tasks.manage', 'tasks.assign', 'tasks.execute', 'tasks.validate',
-    'inventory.read', 'inventory.manage', 'inventory.checkout',
-    'inventory.reconcile', 'maintenance.read', 'maintenance.report',
-    'maintenance.manage', 'maintenance.assign', 'maintenance.execute',
-    'reservations.read', 'reservations.manage', 'reservations.checkin',
-    'guests.read', 'deposits.read', 'parking.read', 'parking.manage',
-    'shared_areas.read', 'shared_areas.book', 'security.dashboard',
-    'hr.attendance.own', 'hr.disciplinary.own', 'metrics.own', 'metrics.team',
-    'alerts.read', 'alerts.manage', 'chat.internal', 'chat.guest',
-    'audit.read', 'reports.export',
-  ],
-  'cleaner': [
-    'properties.read', 'properties.access_info', 'tasks.read', 'tasks.execute',
-    'inventory.read', 'inventory.checkout', 'maintenance.read',
-    'maintenance.report', 'hr.attendance.own', 'hr.disciplinary.own',
-    'metrics.own', 'chat.internal',
-  ],
-  'maintenance': [
-    'properties.read', 'properties.access_info', 'tasks.read', 'tasks.execute',
-    'inventory.read', 'inventory.checkout', 'maintenance.read',
-    'maintenance.report', 'maintenance.execute', 'hr.attendance.own',
-    'hr.disciplinary.own', 'metrics.own', 'alerts.read', 'chat.internal',
-  ],
-  'security': [
-    'properties.read', 'properties.access_info', 'maintenance.report',
-    'reservations.read', 'guests.read', 'parking.read', 'shared_areas.read',
-    'security.dashboard', 'hr.attendance.own', 'hr.disciplinary.own',
-    'metrics.own', 'alerts.read', 'chat.internal',
-  ],
-  'owner': [
-    'properties.read', 'tasks.read', 'maintenance.read', 'maintenance.report',
-    'reservations.read', 'deposits.read', 'metrics.all', 'reports.export',
-  ],
-};
-
 class _MockAuthApi {
-  _MockAuthApi(this._now);
+  _MockAuthApi(this._now, this._companies) {
+    _companies.whoIs = (request) {
+      final auth = _authenticate(request);
+      if (auth == null) return null;
+      final (user, tenantId, _) = auth;
+      return (userId: user.id, tenantId: tenantId, roleKey: user.roles[tenantId]!);
+    };
+  }
 
   final DateTime Function() _now;
+
+  /// Roles, colores y sonido de cada empresa (los cambia Configuración).
+  final MockCompanies _companies;
+
+  String _roleName(String tenantId, String key) => _companies.company(tenantId).role(key).name;
   final _random = Random();
 
   static const _accessTtl = Duration(minutes: 15);
@@ -326,6 +274,7 @@ class _MockAuthApi {
     final (user, tenantId, _) = auth;
     final tenant = _tenants[tenantId]!;
     final roleKey = user.roles[tenantId]!;
+    final company = _companies.company(tenantId);
     return MockResponse.json({
       'user': {
         'id': user.id,
@@ -343,9 +292,12 @@ class _MockAuthApi {
         // Garrent tiene el pago vencido para ver el aviso de quien paga.
         'billing_status': tenant.id == _garrent.id ? 'past_due' : 'active',
         'read_only': false,
+        'brand': company.brand,
+        'wordmark_url': null,
+        'notification_sound': company.soundFor(user.id),
       },
-      'role': {'key': roleKey, 'name': _roleNames[roleKey]},
-      'permissions': _rolePermissions[roleKey],
+      'role': {'key': roleKey, 'name': _roleName(tenantId, roleKey)},
+      'permissions': company.role(roleKey).permissions.toList(),
       'memberships': _memberships(user),
     });
   }
@@ -452,7 +404,7 @@ class _MockAuthApi {
     }
     return MockResponse.json({
       'tenant_name': _tenants[invitation.tenantId]!.name,
-      'role_name': _roleNames[invitation.roleKey],
+      'role_name': _roleName(invitation.tenantId, invitation.roleKey),
       'email': invitation.email,
       'user_exists': _users.containsKey(invitation.email),
     });
@@ -532,7 +484,7 @@ class _MockAuthApi {
         'tenant_name': _tenants[entry.key]!.name,
         'tenant_logo_url': null,
         'role_key': entry.value,
-        'role_name': _roleNames[entry.value],
+        'role_name': _roleName(entry.key, entry.value),
       },
   ];
 

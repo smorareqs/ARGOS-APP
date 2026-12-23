@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:argos_app/core/database/app_database.dart';
 import 'package:argos_app/features/auth/data/models/auth_dtos.dart';
 import 'package:argos_app/features/auth/models/session.dart';
+import 'package:design_system/design_system.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -42,11 +43,15 @@ class SessionLocalDataSource {
             roleKey: session.roleKey,
             roleName: session.roleName,
             permissionsJson: jsonEncode(session.permissions.toList()),
-            // El estado del pago va en el mismo JSON con claves `_…`.
+            // El estado del pago, la marca y el sonido van en el mismo JSON
+            // con claves `_…`.
             featuresJson: jsonEncode({
               ...session.tenant.features,
               if (session.tenant.readOnly) '_read_only': true,
               if (session.tenant.pastDue) '_past_due': true,
+              '_brand': ?session.tenant.brand?.toJson(),
+              '_wordmark': ?session.tenant.wordmarkUrl,
+              '_sound': session.tenant.sound,
             }),
             membershipsJson: jsonEncode(
               session.memberships.map(membershipToJson).toList(),
@@ -81,6 +86,9 @@ class SessionLocalDataSource {
         },
         readOnly: features['_read_only'] == true,
         billingStatus: features['_past_due'] == true ? 'past_due' : 'active',
+        brand: BrandPalette.fromJson(features['_brand']),
+        wordmarkUrl: features['_wordmark'] as String?,
+        sound: features['_sound'] as String? ?? 'argos',
       ),
       roleKey: row.roleKey,
       roleName: row.roleName,

@@ -13,6 +13,7 @@ import 'package:argos_app/features/auth/presentation/providers/session_controlle
 import 'package:argos_app/features/hospitality/data/mock/hospitality_mock_routes.dart';
 import 'package:argos_app/features/hr/data/mock/hr_mock_routes.dart';
 import 'package:argos_app/features/notifications/data/mock/notifications_mock_routes.dart';
+import 'package:argos_app/features/settings/data/mock/settings_mock_routes.dart';
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
 import 'package:argos_app/features/tickets/data/mock/tickets_mock_routes.dart';
 import 'package:drift/native.dart';
@@ -86,6 +87,7 @@ class Harness {
     registerHospitalityMockRoutes(backend, clock: clock.now);
     registerHrMockRoutes(backend, clock: clock.now);
     registerChatMockRoutes(backend, clock: clock.now, liveDemo: false);
+    registerSettingsMockRoutes(backend);
   }
 
   final TestClock clock;

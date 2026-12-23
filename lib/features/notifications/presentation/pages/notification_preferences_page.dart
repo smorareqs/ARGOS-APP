@@ -1,6 +1,7 @@
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/notifications/data/notifications_repository.dart';
 import 'package:argos_app/features/notifications/models/app_notification.dart';
+import 'package:argos_app/features/settings/presentation/widgets/my_sound_card.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -75,6 +76,7 @@ class _NotificationPreferencesPageState extends ConsumerState<NotificationPrefer
               onPressed: _dirty && !_saving ? _save : null,
             ),
       children: [
+        const MySoundCard(),
         if (items == null && _error == null)
           for (var i = 0; i < 6; i++) ...[
             const Skeleton(width: double.infinity, height: 52, radius: CustomDimensions.radiusField),

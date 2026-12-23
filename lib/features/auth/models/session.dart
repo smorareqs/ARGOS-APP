@@ -1,3 +1,6 @@
+import 'package:design_system/design_system.dart';
+import 'package:flutter/foundation.dart';
+
 /// Usuario autenticado.
 class SessionUser {
   const SessionUser({
@@ -26,6 +29,9 @@ class ActiveTenant {
     this.features = const {},
     this.readOnly = false,
     this.billingStatus = 'active',
+    this.brand,
+    this.wordmarkUrl,
+    this.sound = 'argos',
   });
 
   final String id;
@@ -46,6 +52,16 @@ class ActiveTenant {
   final String billingStatus;
 
   bool get pastDue => billingStatus == 'past_due';
+
+  /// Colores de la empresa; null = los de ARGOS.
+  final BrandPalette? brand;
+
+  /// Logo horizontal. Es una URL firmada que vence: si no carga, se muestra
+  /// el nombre.
+  final String? wordmarkUrl;
+
+  /// Sonido de los avisos ya resuelto para esta persona (`NoticeSound`).
+  final String sound;
 }
 
 /// Membresía del usuario en una empresa, con su rol.
@@ -87,6 +103,28 @@ class Session {
   final List<Membership> memberships;
 
   bool can(String permission) => permissions.contains(permission);
+
+  /// Si [other] da lo mismo en pantalla. Las URL de los logos no cuentan:
+  /// se firman de nuevo en cada respuesta.
+  bool sameAs(Session other) =>
+      user.id == other.user.id &&
+      user.fullName == other.user.fullName &&
+      user.totpEnabled == other.user.totpEnabled &&
+      tenant.id == other.tenant.id &&
+      tenant.name == other.tenant.name &&
+      tenant.brand == other.tenant.brand &&
+      tenant.sound == other.tenant.sound &&
+      tenant.timezone == other.tenant.timezone &&
+      tenant.currency == other.tenant.currency &&
+      tenant.readOnly == other.tenant.readOnly &&
+      tenant.billingStatus == other.tenant.billingStatus &&
+      (tenant.logoUrl == null) == (other.tenant.logoUrl == null) &&
+      (tenant.wordmarkUrl == null) == (other.tenant.wordmarkUrl == null) &&
+      mapEquals(tenant.features, other.tenant.features) &&
+      roleKey == other.roleKey &&
+      roleName == other.roleName &&
+      setEquals(permissions, other.permissions) &&
+      memberships.length == other.memberships.length;
 
   bool get hasOtherTenants => memberships.any((m) => m.tenantId != tenant.id);
 }

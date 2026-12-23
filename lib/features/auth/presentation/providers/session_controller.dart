@@ -205,6 +205,23 @@ class SessionController extends _$SessionController {
     );
   }
 
+  /// El administrador cambió permisos, colores o sonido: se vuelve a leer la
+  /// sesión sin interrumpir a la persona. Si falla por la red, queda la actual.
+  Future<void> refreshSession() async {
+    final before = state;
+    if (before is! AuthSignedIn || before.offline) return;
+    final result = await _auth.reloadSession();
+    if (!identical(state, before)) return;
+    await result.fold(
+      (failure) async {
+        if (failure is AuthFailure) await _endSession(sessionClosedMessage);
+      },
+      (session) async {
+        if (!session.sameAs(before.session)) state = AuthSignedIn(session);
+      },
+    );
+  }
+
   Future<void> logout() async {
     // Con el token aún vigente: quitar el teléfono de los push, etc.
     await ref.read(signOutHooksProvider).run();

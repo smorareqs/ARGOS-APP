@@ -1,6 +1,8 @@
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
+import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
+import 'package:argos_app/features/settings/presentation/widgets/company_mark.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -82,6 +84,13 @@ class MorePage extends ConsumerWidget {
                   subtitle: 'Qué te llega al teléfono y al correo',
                   onTap: () => context.push('/profile/notifications'),
                 ),
+                if (canOpenSettings(session))
+                  AppListTile(
+                    icon: CustomIcons.filter,
+                    title: 'Configuración',
+                    subtitle: 'Roles y permisos, colores, sonido y horarios',
+                    onTap: () => context.push('/settings'),
+                  ),
                 AppListTile(
                   icon: CustomIcons.sync,
                   title: 'Sincronización',
@@ -91,6 +100,13 @@ class MorePage extends ConsumerWidget {
               ],
             ),
           ),
+          if (CompanyMark.isBranded(session.tenant)) ...[
+            const SizedBox(height: CustomDimensions.spacingLg),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: CompanyMark(tenant: session.tenant),
+            ),
+          ],
         ],
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:argos_app/features/guest/presentation/providers/guest_session.dart';
+import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
 import 'package:argos_app/features/shell/models/shell_tab.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -101,6 +102,7 @@ class RouterNotifier extends ChangeNotifier {
             path.startsWith('/owner/') ||
             path == '/chat' ||
             path.startsWith('/chat/') ||
+            ((path == '/settings' || path.startsWith('/settings/')) && canOpenSettings(session)) ||
             tabsForSession(session).any((t) => path == '/home/${t.id}'),
     };
   }

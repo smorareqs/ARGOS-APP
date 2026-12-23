@@ -1,5 +1,6 @@
 import 'package:argos_app/features/auth/models/account.dart';
 import 'package:argos_app/features/auth/models/session.dart';
+import 'package:design_system/design_system.dart';
 
 // Mapeo JSON ↔ entidades del contrato de fase01.md §3.7.1.
 
@@ -90,6 +91,9 @@ Session sessionFromMeJson(Map<String, dynamic> json) {
       features: {for (final e in features.entries) e.key: e.value == true},
       readOnly: tenant['read_only'] == true,
       billingStatus: tenant['billing_status'] as String? ?? 'active',
+      brand: BrandPalette.fromJson(tenant['brand']),
+      wordmarkUrl: tenant['wordmark_url'] as String?,
+      sound: tenant['notification_sound'] as String? ?? 'argos',
     ),
     roleKey: role['key'] as String,
     roleName: role['name'] as String,

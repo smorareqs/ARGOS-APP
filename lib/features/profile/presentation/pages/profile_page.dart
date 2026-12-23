@@ -6,6 +6,8 @@ import 'package:argos_app/features/auth/presentation/providers/account_providers
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
+import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
+import 'package:argos_app/features/settings/presentation/widgets/company_mark.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -111,6 +113,13 @@ class ProfilePage extends ConsumerWidget {
                 subtitle: online ? 'Qué te llega al teléfono y al correo' : needsConnection,
                 onTap: online ? () => context.push('/profile/notifications') : null,
               ),
+              if (canOpenSettings(session))
+                AppListTile(
+                  icon: CustomIcons.filter,
+                  title: 'Configuración',
+                  subtitle: online ? 'Roles y permisos, colores, sonido y horarios' : needsConnection,
+                  onTap: online ? () => context.push('/settings') : null,
+                ),
               if (session.can('maintenance.report') && !session.can('maintenance.execute'))
                 AppListTile(
                   icon: CustomIcons.tickets,
@@ -134,6 +143,12 @@ class ProfilePage extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: CustomDimensions.spacingMd),
+        if (CompanyMark.isBranded(session.tenant)) ...[
+          AppCard(
+            child: Align(alignment: Alignment.centerLeft, child: CompanyMark(tenant: session.tenant)),
+          ),
+          const SizedBox(height: CustomDimensions.spacingMd),
+        ],
         AppCard(
           padding: EdgeInsets.zero,
           child: AppListTile(
