@@ -430,6 +430,15 @@ class DisciplinaryAction {
 
 // ── Métricas ─────────────────────────────────────────────
 
+/// Lo que tarda una persona en su área de las limpiezas en equipo.
+class AreaTime {
+  const AreaTime(this.area, this.cleanings, this.avgMinutes);
+
+  final String area;
+  final int cleanings;
+  final int avgMinutes;
+}
+
 class PersonMetrics {
   const PersonMetrics({
     required this.id,
@@ -445,6 +454,9 @@ class PersonMetrics {
     this.tickets = 0,
     this.rank = 0,
     this.rankOf = 0,
+    this.teamCleanings = 0,
+    this.reworkMinutes = 0,
+    this.areas = const [],
   });
 
   factory PersonMetrics.fromJson(Map<String, dynamic> j) => PersonMetrics(
@@ -461,6 +473,9 @@ class PersonMetrics {
     tickets: _i(j['tickets_reported']),
     rank: _i(j['rank']),
     rankOf: _i(j['rank_of']),
+    teamCleanings: _i(j['team_cleanings']),
+    reworkMinutes: _i(j['rework_minutes']),
+    areas: [for (final a in _l(j['areas'])) AreaTime(_s(a['area']), _i(a['cleanings']), _i(a['avg_minutes']))],
   );
 
   final String id;
@@ -476,6 +491,13 @@ class PersonMetrics {
   final int tickets;
   final int rank;
   final int rankOf;
+
+  /// De sus limpiezas, cuántas fueron en equipo.
+  final int teamCleanings;
+
+  /// Tiempo corrigiendo lo que le devolvieron.
+  final int reworkMinutes;
+  final List<AreaTime> areas;
 }
 
 class DayCount {

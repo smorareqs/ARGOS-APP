@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:argos_app/core/theme/app_theme.dart';
 import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
 import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
+import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/tasks/data/repositories/tasks_repository.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/tasks/models/task_team.dart';
@@ -62,6 +63,42 @@ void main() {
       'requires_photo': false,
       'requires_before_after': false,
     });
+  });
+
+  test('una devolución por área solo le suma tiempo a quien le toca', () {
+    Map<String, dynamic> task(String viewer) => {
+      'id': 't1',
+      'status': 'returned',
+      'assignee_id': 'u-marta',
+      'assignee_name': 'Marta Díaz',
+      'viewer_id': viewer,
+      'my_helper_id': viewer == 'u-ana' ? 'u-ana' : null,
+      'helpers': [
+        {
+          'user_id': 'u-ana',
+          'name': 'Ana López',
+          'areas': ['Baño'],
+        },
+      ],
+      'returned_areas': ['Baño'],
+      'returned_to': ['u-ana'],
+      'work': [
+        {'user_id': viewer, 'name': 'x', 'seconds': 600, 'rework_seconds': 0},
+      ],
+      'timeline': [
+        {'at': '2026-10-22T15:00:00Z', 'type': 'returned', 'text': 'Devuelta'},
+      ],
+    };
+    Map<String, dynamic> workAfter(String viewer) {
+      final now = DateTime.utc(2026, 10, 22, 16);
+      // El segundo cambio llega con su propia hora del teléfono.
+      var json = applyLocal(task(viewer), 'POST', '/tasks/t1/start', const {'at': '2026-10-22T15:30:00Z'}, now);
+      json = applyLocal(json, 'POST', '/tasks/t1/my-part', const {'done': true, 'at': '2026-10-22T15:45:00Z'}, now);
+      return ((json['work'] as List).single as Map).cast<String, dynamic>();
+    }
+
+    expect((workAfter('u-ana')['seconds'], workAfter('u-ana')['rework_seconds']), (1500, 900));
+    expect((workAfter('u-marta')['seconds'], workAfter('u-marta')['rework_seconds']), (600, 0));
   });
 
   testWidgets('crear en equipo, trabajar por áreas y cerrar mi parte', (tester) async {
@@ -161,6 +198,15 @@ void main() {
     expect(find.text('Encargado general'), findsOneWidget);
     expect(find.text('Ajustar'), findsOneWidget);
 
+    // El supervisor abre a una persona y ve su tiempo por área.
+    await show(const TeamMetricsPage(), 'team-metrics');
+    await tester.tap(find.text('Marta Díaz'));
+    await tester.pumpAndSettle();
+    expect(find.text('TIEMPO POR ÁREA'), findsOneWidget);
+    expect(find.text('Baño'), findsOneWidget);
+    Navigator.of(tester.element(find.text('TIEMPO POR ÁREA'))).pop();
+    await tester.pumpAndSettle();
+
     // Ana es subempleada: ve la tarea en su día y solo marca el baño.
     await tester.runAsync(() async {
       await session.logout();
@@ -173,13 +219,17 @@ void main() {
       expect(task.ownersOf('Baño'), ['Ana López']);
       expect(task.ownersOf('Habitación'), ['Marta Díaz']);
       task = await repo.start(task, lat: 14.6, lng: -90.5);
+      expect(task.myWork!.running, isTrue);
+      harness.clock.advance(const Duration(minutes: 20));
       expect(task.summary.status, TaskStatus.inProgress);
       task = await repo.setItem(task, task.items.last.id, isDone: true);
       task = await repo.setMyPart(task, done: true);
       expect(task.me!.doneAt, isNotNull);
+      expect(task.myWork!.running, isFalse);
     });
     await show(TaskExecutionPage(taskId: id), 'execution');
     expect(find.text('Reabrir mi parte'), findsOneWidget);
+    expect(find.text('Mi tiempo · detenido'), findsOneWidget);
     expect(find.textContaining('Cerrar'), findsNothing);
     expect(find.byType(ChecklistItemRow), findsWidgets);
 

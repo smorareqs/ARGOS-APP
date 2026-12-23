@@ -67,6 +67,12 @@ class _MyMetricsPageState extends ConsumerState<MyMetricsPage> {
           SectionHeader(title: week ? 'Esta semana' : 'Este mes'),
           const SizedBox(height: 8),
           AppCard(child: DayBars(days: m.perDay)),
+          if (me.areas.isNotEmpty || me.reworkMinutes > 0) ...[
+            const SizedBox(height: 22),
+            const SectionHeader(title: 'Mi tiempo por área'),
+            const SizedBox(height: 8),
+            AppCard(child: _AreaTimes(person: me)),
+          ],
           if (me.rankOf > 1) ...[const SizedBox(height: 14), _RankCard(me: me)],
           const SizedBox(height: 22),
           SectionHeader(title: 'Mis metas · ${m.goals.length}'),
@@ -86,6 +92,76 @@ class _MyMetricsPageState extends ConsumerState<MyMetricsPage> {
     return HrPage(title: 'Mis métricas', overline: 'Desempeño', onRefresh: _refresh, body: body);
   }
 }
+
+/// Promedio por área en las limpiezas en equipo y lo que sumaron las
+/// devoluciones.
+class _AreaTimes extends StatelessWidget {
+  const _AreaTimes({required this.person});
+
+  final PersonMetrics person;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget row(String title, String detail, String value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: CustomTypography.body),
+                Text(detail, style: CustomTypography.bodySmall),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(value, style: CustomTypography.data),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        for (final a in person.areas)
+          row(a.area, a.cleanings == 1 ? '1 limpieza' : 'Promedio de ${a.cleanings} limpiezas', '${a.avgMinutes} min'),
+        if (person.reworkMinutes > 0)
+          row('Correcciones', 'Tiempo total en lo que se devolvió', '${person.reworkMinutes} min'),
+      ],
+    );
+  }
+}
+
+/// El detalle de una persona del equipo.
+Future<void> _showPerson(BuildContext context, PersonMetrics p) => showArgosSheet<void>(
+  context,
+  builder: (_) => SheetScaffold(
+    title: p.name,
+    child: SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MetricGrid(
+            tiles: [
+              MetricTile(icon: CustomIcons.cleaning, label: 'Limpiezas', value: '${p.cleanings}'),
+              MetricTile(icon: CustomIcons.time, label: 'Tiempo promedio', value: p.avgMinutes == 0 ? '—' : '${p.avgMinutes}', suffix: p.avgMinutes == 0 ? null : 'min'),
+              MetricTile(icon: CustomIcons.team, label: 'En equipo', value: '${p.teamCleanings}'),
+              MetricTile(icon: CustomIcons.retry, label: 'Devueltas', value: '${p.returned}'),
+            ],
+          ),
+          const SizedBox(height: 18),
+          if (p.areas.isEmpty && p.reworkMinutes == 0)
+            Text('Aún no tiene tiempos por área en este período.', style: CustomTypography.bodySmall)
+          else ...[
+            Text('TIEMPO POR ÁREA', style: CustomTypography.label),
+            const SizedBox(height: 6),
+            _AreaTimes(person: p),
+          ],
+        ],
+      ),
+    ),
+  ),
+);
 
 class _RankCard extends StatelessWidget {
   const _RankCard({required this.me});
@@ -185,7 +261,7 @@ class _TeamMetricsPageState extends ConsumerState<TeamMetricsPage> {
                 children: [
                   for (final (i, p) in t.people.where((p) => p.roleKey == role.$1).indexed) ...[
                     if (i > 0) Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
-                    _RankRow(person: p),
+                    InkWell(onTap: () => _showPerson(context, p), child: _RankRow(person: p)),
                   ],
                 ],
               ),
@@ -245,7 +321,8 @@ class _RankRow extends StatelessWidget {
                 Text(
                   p.cleanings == 0
                       ? (p.tickets > 0 ? '${p.tickets} reportes' : 'Sin limpiezas')
-                      : '${p.onTime}% a tiempo · ${p.avgMinutes} min · ${p.late} tarde',
+                      : '${p.onTime}% a tiempo · ${p.avgMinutes} min · ${p.late} tarde'
+                            '${p.reworkMinutes > 0 ? ' · ${p.reworkMinutes} min corrigiendo' : ''}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CustomTypography.bodySmall,

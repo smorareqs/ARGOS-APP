@@ -88,9 +88,10 @@ class TasksRemoteDataSource {
     String id, {
     required bool approve,
     String? note,
+    List<String> areas = const [],
   }) => _map(() => _dio.post<dynamic>(
     '/tasks/$id/${approve ? 'validate' : 'return'}',
-    data: {'note': note},
+    data: {'note': note, if (!approve && areas.isNotEmpty) 'areas': areas},
   ));
 
   /// `GET /tasks/assignables`: a quién se le puede asignar.

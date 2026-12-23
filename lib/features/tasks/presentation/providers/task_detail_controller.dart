@@ -59,7 +59,7 @@ class TaskDetailController extends _$TaskDetailController {
     _set(await _repo.setItem(t, itemId, isDone: isDone, notes: notes));
   }
 
-  /// "Terminé mi parte" (subempleado).
+  /// Empieza o termina mi parte (mide mi tiempo).
   Future<void> setMyPart(bool done) async {
     final t = _task;
     if (t == null) return;
@@ -94,10 +94,10 @@ class TaskDetailController extends _$TaskDetailController {
   }
 
   /// Validar o devolver (supervisor). Necesita conexión.
-  Future<void> decide({required bool approve, String? note}) async {
+  Future<void> decide({required bool approve, String? note, List<String> areas = const []}) async {
     final t = _task;
     if (t == null) return;
-    final fresh = await _repo.decide(t, approve: approve, note: note);
+    final fresh = await _repo.decide(t, approve: approve, note: note, areas: areas);
     state = AsyncData(TaskLoad(task: fresh));
   }
 }
