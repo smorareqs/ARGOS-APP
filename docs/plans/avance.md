@@ -14,7 +14,7 @@ planes por fase están en esta carpeta.
 | 4 | [fase04.md](fase04.md) | Hecha | A (2026-11-22) y B (2026-11-26): reservas y web; huéspedes, seguridad, parqueos, áreas comunes y la app |
 | 5 | [fase05.md](fase05.md) | Hecha | A (2026-11-23): nómina y disciplina; B (2026-11-26): asistencia, métricas, incentivos y la app |
 | 6 | [fase06.md](fase06.md) | Hecha | A (2026-11-23): facturación, claves API, reservas del sitio, aislamiento, límites, OpenAPI; B (2026-11-26): chat, cerraduras (proveedor simulado), retención y la app |
-| 7 | [fase07.md](fase07.md) | En curso | Parte de A hecha (2026-12-15); falta la de B: cola del itinerario, adjuntos del chat, avisos y app |
+| 7 | [fase07.md](fase07.md) | En curso | Parte de A hecha (2026-12-22); falta la de B: cola del itinerario, adjuntos del chat, avisos y app |
 
 ## Punto de partida (2026-09-15)
 
@@ -922,8 +922,8 @@ Para B:
   La web vive en ese mismo dominio. El tiempo real sale solo de esa dirección (`wss://…/api/v1/ws`).
 * Push: falta el proyecto de Firebase. Cuando exista, la cuenta de servicio va en el parámetro
   `/argos/prod/fcm-credentials` (operacion.md §0) y los datos de la app en los `ARGOS_FIREBASE_*`.
-* La migración de la fase 7 debe llamarse `0014_…`, no `0012_…`: producción ya tiene la 0013
-  (reparto.md §5).
+* La migración de la fase 7 debe llamarse `0015_…`, no `0012_…`: producción ya tiene la 0013 y la 0014
+  la tomó `evaluations` (reparto.md §5).
 * El CI de `main` sale en rojo por dos causas conocidas, ninguna es una prueba fallida: golangci-lint marca
   103 avisos (75 en archivos de B; el resto, de la fase 7 de A) y `go test -race` pasa del límite de 10
   minutos por paquete. En local, las 88 pruebas de integración y las unitarias pasan.
@@ -954,3 +954,22 @@ Para B:
 * `wordmark_url` va firmado y vence a las 12 h: hay que guardar la imagen por archivo, no por URL, para
   que se vea sin conexión.
 * Al cambiar de empresa o cerrar sesión se vuelve al tema de ARGOS antes de aplicar otro.
+
+### 2026-12-22 · Evaluaciones del personal
+
+* [A] **RRHH → Evaluaciones** (fase07.md §4.8), a partir de cuatro formatos en papel del cliente:
+  desempeño semanal, actitud, calidad de limpieza y calidad de lavandería. Backend y web, con API real.
+* [A] **Son plantillas de ARGOS, no de una empresa.** Cada empresa copia la que quiera y la cambia
+  (escala, preguntas, niveles del resultado) o arma la suya. Se quitó lo propio del cliente (su nombre,
+  "administradora") y los puntos y cortes son los mismos del papel.
+* [A] **Compartida o interna** se decide por formato. Desempeño semanal la ve la persona y da su acuse;
+  las otras tres son internas: en el papel, solo la semanal lleva la firma del colaborador.
+* [A] Cada evaluación guarda el formato que tenía, así editarlo no cambia el historial. No toca la nómina
+  ni las métricas.
+* [A] Evalúan el ama de llaves, el jefe de mantenimiento y supervisión (a su área; supervisión, a todos).
+  Los formatos los administra el rol Administrador.
+* **Por confirmar con el cliente:** el formato de actitud salta del criterio 2 al 4 (¿falta uno?) y no
+  trae tabla de resultado; si la tienen, se agrega en el editor.
+
+**Para B:** la migración de la cola y los adjuntos pasa a ser la `0015` (reparto.md §5). En la app faltan
+"Mis evaluaciones" con acuse y los avisos `evaluation.shared` y `evaluation.acknowledged`.

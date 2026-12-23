@@ -45,6 +45,7 @@
 | tenant | `0008_payroll` (A, hecha) | `payroll_settings` (una fila con tasas IGSS, bonificación incentivo, meses de Bono 14 y aguinaldo, horas y minutos por día), `payroll_periods` (con `EXCLUDE` de cruce por `kind`, máx. 62 días, `export_file_id`), `payroll_entries` (foto del colaborador, `attendance_source`, montos con `incentive_bonus_amount`, `bonus_detail`, `manual_fields`, `history`, `notes`, `payslip_file_id`), `disciplinary_actions` (tipo, fechas de suspensión con CHECK, acuse con nota; adjuntos en `files`) | 5 |
 | tenant | `0009_attendance_metrics` (B) | `attendance_records`, `performance_snapshots`, `goals`, `incentive_awards` | 5 |
 | tenant | `0010_chat_locks` (B) | `conversations`, `conversation_participants`, `messages`, `lock_devices`, `lock_access_codes` | 6 |
+| tenant | `0014_evaluations` (A, hecha) | `evaluation_templates` (formatos de la empresa: nombre único, `catalog_key` de la plantilla de ARGOS, `definition` jsonb), `evaluations` (copia del nombre y la `definition`, `answers` jsonb, puntaje y máximo, nivel y tono, `shared`, acuse con nota; CHECK de puntaje y de acuse solo si es compartida) | 7 |
 
 (A) y (B) indican la persona dueña según [reparto.md](reparto.md). Las migraciones se
 aplican por número; la de B en cada fase lleva el número siguiente a la de A de la misma
@@ -155,6 +156,8 @@ Orden de aplicación en cada despliegue: `argos migrate up` aplica `shared` y lu
 | `payroll_periods` | Períodos | `status` draft/review/closed; EXCLUDE solapamiento por `kind` |
 | `payroll_entries` | Una fila por colaborador y período | uq `(period_id, employee_id)`; snapshot de esquema; montos; historial de correcciones en `history` (jsonb); boleta en `payslip_file_id` |
 | `disciplinary_actions` | Llamadas de atención y suspensiones | `employee_id`, `issued_by`, `acknowledged_at`; adjuntos por `files` |
+| `evaluation_templates` | Formatos de evaluación de la empresa (fase 7) | `created_by`; las plantillas de ARGOS viven en el código |
+| `evaluations` | Evaluaciones hechas, con su formato copiado (fase 7) | `employee_id`, `evaluator_id`, `property_id`, `template_id` (null si se borró) |
 | `performance_snapshots` | Métricas diarias materializadas | uq `(employee_id, date)` |
 | `goals`, `incentive_awards` | Metas e incentivos | award → `payroll_entry_id` |
 
