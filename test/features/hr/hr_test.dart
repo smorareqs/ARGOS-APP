@@ -3,8 +3,10 @@ import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
 import 'package:argos_app/features/hr/presentation/pages/attendance_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/disciplinary_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/justifications_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/payslips_page.dart';
+import 'package:argos_app/features/hr/presentation/widgets/late_justification.dart';
 import 'package:argos_app/features/shell/models/shell_tab.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -90,6 +92,104 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
       await tester.pump(const Duration(seconds: 1));
+    });
+  });
+
+  group('llegadas tarde', () {
+    /// Martes a las 7:25 (el turno de prueba empieza a las 7:00).
+    final late = DateTime(2026, 12, 22, 7, 25);
+
+    test('justifica, avisa a quien revisa y la respuesta cambia el conteo', () async {
+      final harness = Harness(now: late);
+      final c = await signedIn(harness, 'ana@argos.demo');
+      final repo = c.read(hrRepositoryProvider);
+      final rec = await repo.clock(entering: true, lat: 14.6, lng: -90.5);
+      expect(rec.late, isTrue);
+      expect(rec.minutesLate, 25);
+      expect(rec.canJustify, isTrue);
+      final before = await repo.myAttendance('2026-12');
+
+      await expectLater(repo.justify(rec.id, reason: 'traffic', note: 'x'), throwsA(isA<ApiException>()));
+      final sent = await repo.justify(rec.id, reason: 'traffic', note: 'Choque en la calzada');
+      expect(sent.justification!.pending, isTrue);
+      expect(sent.canJustify, isTrue);
+      await expectLater(
+        repo.justifications(),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 403)),
+      );
+
+      final s = await signedIn(harness, 'sofia@argos.demo');
+      final review = s.read(hrRepositoryProvider);
+      final list = await review.justifications();
+      expect(list.pending, 2);
+      final j = list.items.firstWhere((r) => r.id == rec.id).justification!;
+      await expectLater(review.decideJustification(j.id, accept: false), throwsA(isA<ApiException>()));
+      await review.decideJustification(j.id, accept: true);
+      await expectLater(
+        review.decideJustification(j.id, accept: false, note: 'Mejor no'),
+        throwsA(isA<ApiException>().having((e) => e.statusCode, 'status', 409)),
+      );
+
+      final a = await signedIn(harness, 'ana@argos.demo');
+      final after = await a.read(hrRepositoryProvider).myAttendance('2026-12');
+      expect(after.lateCount, before.lateCount - 1);
+      expect(after.excusedCount, 1);
+      expect(after.open!.canJustify, isFalse);
+    });
+
+    testWidgets('la hoja pide motivo y explicación antes de enviar', (tester) async {
+      _phone(tester, height: 844);
+      final harness = Harness(now: late);
+      late ProviderContainer c;
+      late AttendanceRecord rec;
+      await tester.runAsync(() async {
+        c = await signedIn(harness, 'ana@argos.demo');
+        rec = await c.read(hrRepositoryProvider).clock(entering: true, lat: 14.6, lng: -90.5);
+      });
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: MaterialApp(home: Scaffold(body: JustifySheet(record: rec))),
+        ),
+      );
+      expect(find.textContaining('te tocaba a las'), findsOneWidget);
+      await tester.tap(find.text('Enviar justificación'));
+      await tester.pump();
+      expect(find.text('Elige un motivo.'), findsOneWidget);
+      await tester.tap(find.text('Tráfico'));
+      await tester.tap(find.text('Enviar justificación'));
+      await tester.pump();
+      expect(find.text('Cuenta en pocas palabras qué pasó.'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('quien revisa acepta o rechaza con motivo', (tester) async {
+      _phone(tester, height: 844);
+      await _pump(tester, 'sofia@argos.demo', const JustificationsPage());
+      expect(find.text('Marta Díaz'), findsOneWidget);
+      expect(find.text('Luis Hernández'), findsNothing);
+      await tester.tap(find.text('No es válida'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Marcar como no válida'));
+      await tester.pump();
+      expect(find.text('Escribe el motivo.'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), 'Avisa antes de tu hora');
+      await tester.tap(find.text('Marcar como no válida'));
+      for (var i = 0; i < 4; i++) {
+        await tester.runAsync(() => _settle());
+        await tester.pump(const Duration(milliseconds: 400));
+      }
+      expect(find.text('Nada por revisar'), findsOneWidget);
+      await tester.tap(find.text('Revisadas'));
+      await tester.pumpAndSettle();
+      expect(find.text('Marta Díaz'), findsOneWidget);
+      expect(find.textContaining('Avisa antes de tu hora'), findsOneWidget);
+      expect(find.text('Cambiar a válida'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 5));
     });
   });
 

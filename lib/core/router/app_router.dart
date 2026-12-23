@@ -39,6 +39,7 @@ import 'package:argos_app/features/tasks/presentation/pages/task_detail_page.dar
 import 'package:argos_app/features/tasks/presentation/pages/task_execution_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/attendance_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/disciplinary_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/justifications_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/payslips_page.dart';
 import 'package:flutter/material.dart';
@@ -226,6 +227,7 @@ GoRouter appRouter(Ref ref) {
       GoRoute(path: '/chat/:id', builder: (context, state) => ChatThreadPage(id: state.pathParameters['id']!)),
       // Fase 5: asistencia, boletas, disciplina, métricas y reportes.
       GoRoute(path: '/attendance', builder: (context, state) => const AttendancePage()),
+      GoRoute(path: '/attendance/justifications', builder: (context, state) => const JustificationsPage()),
       GoRoute(
         path: '/payslips',
         builder: (context, state) => PayslipsPage(openId: state.uri.queryParameters['entry']),

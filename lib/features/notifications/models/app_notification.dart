@@ -57,6 +57,7 @@ class AppNotification {
     'maintenance_due' => CustomIcons.maintenance,
     'reservation_requested' || 'reservation_changed' || 'guest_checked_in' => CustomIcons.reservations,
     'checkout_alarm' => CustomIcons.alarm,
+    'attendance_justified' || 'attendance_justification_decided' || 'attendance_autoclosed' => CustomIcons.time,
     'payslip_available' => CustomIcons.reports,
     'disciplinary_notice' || 'disciplinary_acknowledged' => CustomIcons.info,
     'chat_message' => CustomIcons.chat,
@@ -65,7 +66,7 @@ class AppNotification {
 
   NotificationTone get tone => switch (type) {
     'task_late' || 'task_returned' || 'checkout_alarm' || 'disciplinary_notice' => NotificationTone.danger,
-    'discrepancy_open' || 'low_stock' || 'maintenance_due' || 'task_cancelled' => NotificationTone.warning,
+    'discrepancy_open' || 'low_stock' || 'maintenance_due' || 'attendance_justified' || 'task_cancelled' => NotificationTone.warning,
     'task_validated' || 'ticket_resolved' || 'payslip_available' => NotificationTone.success,
     'alert' => data['severity'] == 'high' ? NotificationTone.danger : NotificationTone.warning,
     'ticket_created' || 'ticket_assigned' =>

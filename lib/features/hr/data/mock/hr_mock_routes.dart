@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:argos_app/core/network/mock/mock_backend.dart';
+import 'package:argos_app/features/notifications/data/mock/notifications_mock_routes.dart' show mockNotify;
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
 
 /// Rutas simuladas de la fase 5: marcaje (`/attendance/*`), mis boletas
@@ -17,6 +18,9 @@ void registerHrMockRoutes(MockBackend backend, {DateTime Function()? clock}) {
     ..on('POST', '/attendance/clock-in', api.auth((req, who) => api.clock(req, who, entering: true)))
     ..on('POST', '/attendance/clock-out', api.auth((req, who) => api.clock(req, who, entering: false)))
     ..on('GET', '/attendance/day', api.auth(api.day))
+    ..on('GET', '/attendance/justifications', api.auth(api.justifications))
+    ..on('POST', '/attendance/justifications/{id}/decide', api.auth(api.decideJustification))
+    ..on('PUT', '/attendance/{record_id}/justification', api.auth(api.justify))
     ..on('GET', '/payroll/me', api.auth(api.payslips))
     ..on('GET', '/disciplinary/me', api.auth(api.disciplinary))
     ..on('POST', '/disciplinary/{action_id}/acknowledge', api.auth(api.acknowledge))
@@ -39,6 +43,7 @@ class _Punch {
   double? lng;
   String? inPhoto;
   String? outPhoto;
+  Map<String, dynamic>? justification;
 
   int? get minutes => clockOut?.difference(clockIn).inMinutes;
 }
@@ -79,6 +84,10 @@ class _MockHr {
     return out;
   });
 
+  static DateTime _start(_Punch p) => DateTime(p.clockIn.year, p.clockIn.month, p.clockIn.day, 7);
+  static int _minutesLate(_Punch p) => p.clockIn.difference(_start(p)).inMinutes;
+  static bool _late(_Punch p) => _minutesLate(p) > 10;
+
   Map<String, dynamic> _json(_Punch p) => {
     'id': p.id,
     'employee_id': 'emp-${p.userId}',
@@ -95,7 +104,14 @@ class _MockHr {
     'autoclosed': false,
     'edit_reason': null,
     'worked_minutes': p.minutes,
-    'late': p.clockIn.hour * 60 + p.clockIn.minute > 7 * 60 + 10,
+    'late': _late(p),
+    'scheduled_start_at': _start(p).toUtc().toIso8601String(),
+    'minutes_late': _late(p) ? _minutesLate(p) : null,
+    'justification': p.justification,
+    'can_justify':
+        _late(p) &&
+        _now().difference(p.clockIn) <= const Duration(days: 7) &&
+        (p.justification == null || p.justification!['status'] == 'pending'),
     'off_schedule': false,
   };
 
@@ -119,7 +135,9 @@ class _MockHr {
       'items': [for (final p in items) _json(p)],
       'worked_minutes': items.fold<int>(0, (a, p) => a + (p.minutes ?? 0)),
       'days_worked': days.length,
-      'late_count': items.where((p) => _json(p)['late'] == true).length,
+      'late_count': items.where((p) => _late(p) && p.justification?['status'] != 'accepted').length,
+      'excused_count': items.where((p) => _late(p) && p.justification?['status'] == 'accepted').length,
+      'late_grace_minutes': 10,
       'schedule': [
         for (var w = 1; w <= 5; w++) {'weekday': w, 'starts_at': '07:00', 'ends_at': '15:00'},
       ],
@@ -165,7 +183,108 @@ class _MockHr {
       }
       out.add(_json(_Punch('att-demo-marta', 'u-marta', 'Marta Díaz', today.add(const Duration(hours: 7, minutes: 21)))));
     }
-    return MockResponse.json(out);
+    return MockResponse.json([
+      for (final r in out) {...r, 'justification': null},
+    ]);
+  }
+
+  // ── Llegadas tarde ───────────────────────────────────────
+
+  static Map<String, dynamic> _justification(String id, String reason, String note, DateTime at) => {
+    'id': id,
+    'reason': reason,
+    'note': note,
+    'status': 'pending',
+    'decided_by_name': null,
+    'decided_at': null,
+    'decision_note': null,
+    'created_at': at.toUtc().toIso8601String(),
+  };
+
+  /// Dos del equipo que ya justificaron, para probar la revisión.
+  late final _demoLate = () {
+    final n = _now();
+    DateTime at(int daysAgo, int h, int m) => DateTime(n.year, n.month, n.day - daysAgo, h, m);
+    return [
+      _Punch('att-late-marta', 'u-marta', 'Marta Díaz', at(1, 7, 25), clockOut: at(1, 15, 4))
+        ..justification = _justification('just-marta', 'traffic', 'Hubo un choque en la carretera y la camioneta no avanzaba.', at(1, 7, 31)),
+      _Punch('att-late-luis', 'u-luis', 'Luis Hernández', at(2, 8, 10), clockOut: at(2, 15, 0))
+        ..justification = {
+          ..._justification('just-luis', 'medical', 'Tenía cita en el IGSS a las 6:30.', at(2, 8, 14)),
+          'status': 'accepted',
+          'decided_by_name': 'Carlos Rivas',
+          'decided_at': at(2, 9, 0).toUtc().toIso8601String(),
+        },
+    ];
+  }();
+
+  List<_Punch> get _justified => [
+    ..._demoLate,
+    ..._punches.values.expand((l) => l).where((p) => p.justification != null),
+  ]..sort((a, b) => '${b.justification!['created_at']}'.compareTo('${a.justification!['created_at']}'));
+
+  MockResponse justify(MockRequest req, _Who who) {
+    final p = _of(who).where((x) => x.id == req.pathParams['record_id']).firstOrNull;
+    if (p == null) return MockResponse.problem(404, 'El marcaje no existe.');
+    if (p.justification != null && p.justification!['status'] != 'pending') {
+      return MockResponse.problem(409, 'Esta justificación ya tiene respuesta.');
+    }
+    if (_json(p)['can_justify'] != true) return MockResponse.problem(422, 'Este marcaje no cuenta como llegada tarde.');
+    final note = '${req.json['note'] ?? ''}'.trim();
+    if (note.length < 5) return MockResponse.problem(422, 'Cuenta en pocas palabras qué pasó.');
+    final first = p.justification == null;
+    p.justification = _justification(p.justification?['id'] as String? ?? 'just-${p.id}', '${req.json['reason']}', note, _now());
+    if (first) {
+      for (final user in const ['u-sofia', 'u-carlos']) {
+        if (user == who.$1) continue;
+        mockNotify?.call(user, {
+          'type': 'attendance_justified',
+          'title': '${who.$2} justificó su llegada tarde',
+          'body': 'Entró ${_minutesLate(p)} min tarde. Revisa si es válida.',
+          'data': {'app_route': '/attendance/justifications'},
+        });
+      }
+    }
+    return MockResponse.json(_json(p));
+  }
+
+  bool _reviews(_Who who) => who.$3 == 'supervisor' || who.$3 == 'admin';
+
+  MockResponse justifications(MockRequest req, _Who who) {
+    if (!_reviews(who)) return MockResponse.problem(403, 'No tienes permiso.');
+    final list = _justified;
+    return MockResponse.json({
+      'items': [for (final p in list) _json(p)],
+      'pending': list.where((p) => p.justification!['status'] == 'pending').length,
+    });
+  }
+
+  MockResponse decideJustification(MockRequest req, _Who who) {
+    if (!_reviews(who)) return MockResponse.problem(403, 'No tienes permiso.');
+    final p = _justified.where((x) => x.justification!['id'] == req.pathParams['id']).firstOrNull;
+    if (p == null) return MockResponse.problem(404, 'La justificación no existe.');
+    if (p.userId == who.$1) return MockResponse.problem(403, 'No puedes decidir sobre tu propia justificación.');
+    final b = req.json;
+    if (p.justification!['status'] != 'pending' && b['change'] != true) {
+      return MockResponse.problem(409, 'Esta justificación ya tiene respuesta.');
+    }
+    final accept = b['accept'] == true;
+    final note = '${b['note'] ?? ''}'.trim();
+    if (!accept && note.length < 3) return MockResponse.problem(422, 'Escribe por qué no es válida. Lo verá el colaborador.');
+    p.justification = {
+      ...p.justification!,
+      'status': accept ? 'accepted' : 'rejected',
+      'decided_by_name': who.$2,
+      'decided_at': _now().toUtc().toIso8601String(),
+      'decision_note': note.isEmpty ? null : note,
+    };
+    mockNotify?.call(p.userId, {
+      'type': 'attendance_justification_decided',
+      'title': accept ? 'Aceptaron tu justificación' : 'No aceptaron tu justificación',
+      'body': 'Es sobre tu llegada tarde del ${_day(p.clockIn)}.',
+      'data': {'app_route': '/attendance'},
+    });
+    return MockResponse.json(_json(p));
   }
 
   MockResponse payslips(MockRequest req, _Who who) {
