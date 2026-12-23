@@ -10,17 +10,18 @@ class ArgosScaffold extends StatelessWidget {
     required this.body,
     this.appBar,
     this.padded = true,
-    this.backgroundColor = CustomColors.background,
+    Color? backgroundColor,
     this.floatingActionButton,
     this.bottomNavigationBar,
-  });
+  }) : _backgroundColor = backgroundColor;
 
   final Widget body;
   final PreferredSizeWidget? appBar;
 
   /// Aplica el padding de contenido estándar.
   final bool padded;
-  final Color backgroundColor;
+  final Color? _backgroundColor;
+  Color get backgroundColor => _backgroundColor ?? CustomColors.background;
   final Widget? floatingActionButton;
   final Widget? bottomNavigationBar;
 

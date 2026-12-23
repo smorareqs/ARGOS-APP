@@ -148,7 +148,7 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               child: Column(
                 children: [
                   for (var i = 0; i < data.items.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
+                    if (i > 0) Divider(height: 1, color: CustomColors.divider, indent: 16, endIndent: 16),
                     _HistoryRow(record: data.items[i], now: now),
                   ],
                 ],
@@ -317,7 +317,7 @@ class _ClockButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = entering ? CustomColors.success : CustomColors.secondary;
+    final color = entering ? CustomColors.success : CustomColors.action;
     final label = entering ? 'Marcar entrada' : 'Marcar salida';
     return Semantics(
       button: true,

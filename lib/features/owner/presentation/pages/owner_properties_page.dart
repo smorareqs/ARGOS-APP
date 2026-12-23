@@ -182,7 +182,7 @@ class _PropertyCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(CustomIcons.chevronRight, color: CustomColors.textMuted),
+          Icon(CustomIcons.chevronRight, color: CustomColors.textMuted),
         ],
       ),
     );

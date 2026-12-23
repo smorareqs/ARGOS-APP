@@ -49,7 +49,7 @@ class ItineraryHeader extends StatelessWidget {
     final topInset = MediaQuery.of(context).padding.top;
     return Container(
       padding: EdgeInsets.fromLTRB(22, topInset + 20, 22, 24),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: CustomColors.primary,
         borderRadius: BorderRadius.only(
           bottomLeft: Radius.circular(26),
@@ -169,7 +169,7 @@ class ItineraryHeader extends StatelessWidget {
         width: 42,
         height: 42,
         alignment: Alignment.center,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
           color: CustomColors.secondary,
         ),

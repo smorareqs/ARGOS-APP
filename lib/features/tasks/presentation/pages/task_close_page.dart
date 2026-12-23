@@ -306,7 +306,7 @@ class _Requirement extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        border: last ? null : const Border(bottom: BorderSide(color: CustomColors.divider)),
+        border: last ? null : Border(bottom: BorderSide(color: CustomColors.divider)),
       ),
       child: Row(
         children: [
@@ -410,7 +410,7 @@ class _TaskClosedPageState extends ConsumerState<TaskClosedPage> {
                   child: Container(
                     width: 112,
                     height: 112,
-                    decoration: const BoxDecoration(color: CustomColors.secondary, shape: BoxShape.circle),
+                    decoration: BoxDecoration(color: CustomColors.secondary, shape: BoxShape.circle),
                     child: const Icon(CustomIcons.done, size: 64, color: Colors.white),
                   ),
                 ),

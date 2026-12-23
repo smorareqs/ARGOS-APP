@@ -104,7 +104,7 @@ class _BeforeAfterPairState extends State<BeforeAfterPair> {
                               ),
                             ],
                           ),
-                          child: const Icon(
+                          child: Icon(
                             CustomIcons.compare,
                             size: 22,
                             color: CustomColors.primary,

@@ -338,7 +338,7 @@ class _SectionTitle extends StatelessWidget {
                   AnimatedRotation(
                     turns: collapsed ? -0.25 : 0,
                     duration: const Duration(milliseconds: 180),
-                    child: const Icon(CustomIcons.expand, color: CustomColors.textSecondary),
+                    child: Icon(CustomIcons.expand, color: CustomColors.textSecondary),
                   ),
                 ],
               ),
@@ -428,7 +428,7 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.of(context).padding.bottom),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: CustomColors.surface,
         border: Border(top: BorderSide(color: CustomColors.border)),
       ),

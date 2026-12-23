@@ -87,7 +87,7 @@ class _GuestLoginPageState extends ConsumerState<GuestLoginPage> {
                 ),
               ),
               const SizedBox(height: 24),
-              const Center(child: ArgosLogo(showWordmark: false, size: 64, color: Colors.white)),
+              Center(child: ArgosLogo(showWordmark: false, size: 64, color: Colors.white)),
               const SizedBox(height: 28),
               Text(
                 'Bienvenido',
@@ -104,7 +104,7 @@ class _GuestLoginPageState extends ConsumerState<GuestLoginPage> {
               ),
               const SizedBox(height: 32),
               if (viaLink && _busy)
-                const Center(child: CircularProgressIndicator(color: CustomColors.secondary))
+                Center(child: CircularProgressIndicator(color: CustomColors.secondary))
               else ...[
                 _label('Código de reserva'),
                 DarkTextField(

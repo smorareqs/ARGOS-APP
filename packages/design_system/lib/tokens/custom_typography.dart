@@ -15,13 +15,13 @@ abstract final class CustomTypography {
   static TextStyle garamond({
     double fontSize = 16,
     FontWeight fontWeight = FontWeight.w600,
-    Color color = const Color(0xFF003841),
+    Color? color,
     double? height,
     FontStyle? fontStyle,
   }) => GoogleFonts.ebGaramond(
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? CustomColors.primary,
     height: height,
     fontStyle: fontStyle,
   );
@@ -29,7 +29,7 @@ abstract final class CustomTypography {
   static TextStyle verdana({
     double fontSize = 14,
     FontWeight fontWeight = FontWeight.normal,
-    Color color = const Color(0xFF5A5A52),
+    Color? color,
     double? height,
     double? letterSpacing,
   }) => TextStyle(
@@ -37,7 +37,7 @@ abstract final class CustomTypography {
     fontFamilyFallback: _sansFallback,
     fontSize: fontSize,
     fontWeight: fontWeight,
-    color: color,
+    color: color ?? CustomColors.textBody,
     height: height,
     letterSpacing: letterSpacing,
   );
@@ -67,7 +67,7 @@ abstract final class CustomTypography {
   static TextStyle get bodySmall => verdana(fontSize: 13, height: 1.5);
 
   /// Códigos, placas, SKU y TOTP. Monoespaciada · 14px.
-  static TextStyle get mono => const TextStyle(
+  static TextStyle get mono => TextStyle(
     fontFamily: 'monospace',
     fontFamilyFallback: ['Menlo', 'Roboto Mono', 'Courier'],
     fontSize: 14,

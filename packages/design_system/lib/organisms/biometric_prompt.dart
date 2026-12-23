@@ -48,7 +48,7 @@ class BiometricPrompt extends StatelessWidget {
                   ),
                 ),
                 child: isBusy
-                    ? const Padding(
+                    ? Padding(
                         padding: EdgeInsets.all(30),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,

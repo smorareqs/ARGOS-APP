@@ -93,7 +93,7 @@ class TaskCard extends StatelessWidget {
           children: [
             // Franja izquierda dorada (border-left:4px del diseño).
             if (accented)
-              const Positioned(
+              Positioned(
                 left: 0,
                 top: 0,
                 bottom: 0,

@@ -10,16 +10,17 @@ class AppIconButton extends StatelessWidget {
     required this.icon,
     required this.semanticLabel,
     required this.onPressed,
-    this.color = CustomColors.primary,
+    Color? color,
     this.size = 24,
-  });
+  }) : _color = color;
 
   final IconData icon;
 
   /// Lo que anuncia el lector de pantalla (p. ej. "Volver").
   final String semanticLabel;
   final VoidCallback? onPressed;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? CustomColors.primary;
   final double size;
 
   @override

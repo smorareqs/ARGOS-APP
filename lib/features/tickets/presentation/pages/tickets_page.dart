@@ -129,7 +129,7 @@ class _TicketsPageState extends ConsumerState<TicketsPage> {
                   if (widget.showBack)
                     IconButton(
                       tooltip: 'Volver',
-                      icon: const Icon(CustomIcons.arrowBack, color: CustomColors.primary),
+                      icon: Icon(CustomIcons.arrowBack, color: CustomColors.primary),
                       onPressed: () => context.pop(),
                     ),
                   Expanded(

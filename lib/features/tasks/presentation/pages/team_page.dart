@@ -83,12 +83,12 @@ class _TeamPageState extends ConsumerState<TeamPage> {
                 ),
                 IconButton(
                   tooltip: 'Día anterior',
-                  icon: const Icon(Icons.chevron_left_rounded, color: CustomColors.primary),
+                  icon: Icon(Icons.chevron_left_rounded, color: CustomColors.primary),
                   onPressed: () => setState(() => _date = _date.subtract(const Duration(days: 1))),
                 ),
                 IconButton(
                   tooltip: 'Día siguiente',
-                  icon: const Icon(CustomIcons.chevronRight, color: CustomColors.primary),
+                  icon: Icon(CustomIcons.chevronRight, color: CustomColors.primary),
                   onPressed: () => setState(() => _date = _date.add(const Duration(days: 1))),
                 ),
               ],

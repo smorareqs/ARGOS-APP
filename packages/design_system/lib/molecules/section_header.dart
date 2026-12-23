@@ -33,7 +33,7 @@ class SectionHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: CustomDimensions.spacingMd),
-        const Expanded(child: Divider(color: CustomColors.divider, height: 1)),
+        Expanded(child: Divider(color: CustomColors.divider, height: 1)),
       ],
     );
   }

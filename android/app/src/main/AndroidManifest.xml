@@ -1,5 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- La cámara solo toma fotos: no pedimos micrófono (lo agrega el plugin). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <!-- GPS al iniciar y cerrar tareas (fase02 §3). -->
@@ -10,7 +11,8 @@
     <application
         android:label="ARGOS"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false">
         <activity
             android:name=".MainActivity"
             android:exported="true"

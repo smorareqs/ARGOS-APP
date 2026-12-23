@@ -10,15 +10,16 @@ class ArgosLogo extends StatelessWidget {
     super.key,
     this.showWordmark = true,
     this.size = 38,
-    this.color = CustomColors.primary,
-  });
+    Color? color,
+  }) : _color = color;
 
   /// Muestra el texto "ARGOS" junto al símbolo.
   final bool showWordmark;
 
   /// Lado del símbolo; el wordmark escala con él.
   final double size;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? CustomColors.primary;
 
   @override
   Widget build(BuildContext context) {

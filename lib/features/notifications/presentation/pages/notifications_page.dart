@@ -182,7 +182,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                 color: CustomColors.tealWashed,
                 alignment: Alignment.centerRight,
                 padding: const EdgeInsets.only(right: 24),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(CustomIcons.doneAll, color: CustomColors.primary, size: 20),
@@ -206,7 +206,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         if (tiles.isNotEmpty) children.add(_card(tiles));
         if (inbox.loadingMore) {
           children.add(
-            const Padding(
+            Padding(
               padding: EdgeInsets.all(16),
               child: Center(child: CircularProgressIndicator(color: CustomColors.primary)),
             ),
@@ -228,7 +228,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   if (widget.showBack)
                     IconButton(
                       tooltip: 'Volver',
-                      icon: const Icon(CustomIcons.arrowBack, color: CustomColors.primary),
+                      icon: Icon(CustomIcons.arrowBack, color: CustomColors.primary),
                       onPressed: () => context.pop(),
                     ),
                   Expanded(child: Text(supervises ? 'Alertas' : 'Avisos', style: CustomTypography.pageTitle)),
@@ -271,7 +271,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         child: Column(
           children: [
             for (final (i, t) in tiles.indexed) ...[
-              if (i > 0) const Divider(height: 1, color: CustomColors.divider),
+              if (i > 0) Divider(height: 1, color: CustomColors.divider),
               t,
             ],
           ],
@@ -355,7 +355,7 @@ class _AlertsPanel extends ConsumerWidget {
             ],
             for (final a in alerts.take(3)) ...[
               const SizedBox(height: 12),
-              const Divider(height: 1, color: CustomColors.divider),
+              Divider(height: 1, color: CustomColors.divider),
               const SizedBox(height: 12),
               _AlertRow(alert: a),
             ],
@@ -367,11 +367,12 @@ class _AlertsPanel extends ConsumerWidget {
 }
 
 class _Counter extends StatelessWidget {
-  const _Counter({required this.value, required this.label, this.color = CustomColors.primary});
+  const _Counter({required this.value, required this.label, Color? color}) : _color = color;
 
   final int value;
   final String label;
-  final Color color;
+  final Color? _color;
+  Color get color => _color ?? CustomColors.primary;
 
   @override
   Widget build(BuildContext context) => Expanded(

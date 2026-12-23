@@ -301,7 +301,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
       );
     }
     if (s.status == TaskStatus.cancelled) {
-      return const DetailBanner(
+      return DetailBanner(
         icon: CustomIcons.cancel,
         message: 'Cancelada',
         background: CustomColors.neutralSoft,
@@ -506,7 +506,7 @@ class _SyncNote extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(CustomIcons.uploadQueued, size: 18, color: CustomColors.textBody),
+          Icon(CustomIcons.uploadQueued, size: 18, color: CustomColors.textBody),
           const SizedBox(width: 10),
           Expanded(child: Text(parts.join(' · '), style: CustomTypography.bodySmall)),
         ],
@@ -675,14 +675,15 @@ class _InfoCard extends StatelessWidget {
     required this.label,
     required this.child,
     this.action,
-    this.tone = CustomColors.primary,
-  });
+    Color? tone,
+  }) : _tone = tone;
 
   final IconData icon;
   final String label;
   final Widget child;
   final Widget? action;
-  final Color tone;
+  final Color? _tone;
+  Color get tone => _tone ?? CustomColors.primary;
 
   @override
   Widget build(BuildContext context) {

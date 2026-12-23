@@ -1,3 +1,4 @@
+import 'package:design_system/tokens/custom_colors.dart';
 import 'package:flutter/material.dart';
 
 /// Tokens de elevación ARGOS.
@@ -5,20 +6,20 @@ import 'package:flutter/material.dart';
 abstract final class CustomShadows {
   /// Elevación de tarjeta / superficie flotante.
   /// `0 8px 20px rgba(0,56,65,.10)`
-  static const List<BoxShadow> card = [
+  static List<BoxShadow> get card => [
     BoxShadow(
-      color: Color(0x1A003841), // rgba(0,56,65,0.10)
+      color: CustomColors.primary.withValues(alpha: 0.10),
       blurRadius: 20,
-      offset: Offset(0, 8),
+      offset: const Offset(0, 8),
     ),
   ];
 
   /// Glow del CTA dorado. `0 8px 20px rgba(197,135,60,.28)`
-  static const List<BoxShadow> cta = [
+  static List<BoxShadow> get cta => [
     BoxShadow(
-      color: Color(0x47C5873C), // rgba(197,135,60,0.28)
+      color: CustomColors.action.withValues(alpha: 0.28),
       blurRadius: 20,
-      offset: Offset(0, 8),
+      offset: const Offset(0, 8),
     ),
   ];
 }

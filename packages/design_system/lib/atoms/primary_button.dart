@@ -36,7 +36,7 @@ class PrimaryButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor: CustomColors.secondary,
+          backgroundColor: CustomColors.action,
           foregroundColor: CustomColors.onSecondary,
           disabledBackgroundColor: CustomColors.disabled,
           minimumSize: const Size(0, CustomDimensions.buttonHeight),

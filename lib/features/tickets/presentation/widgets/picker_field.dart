@@ -40,7 +40,7 @@ class PickerField extends StatelessWidget {
                   ),
                 ),
               ),
-              if (onTap != null) const Icon(CustomIcons.expand, size: 20, color: CustomColors.textMuted),
+              if (onTap != null) Icon(CustomIcons.expand, size: 20, color: CustomColors.textMuted),
             ],
           ),
         ),

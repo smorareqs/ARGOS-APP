@@ -78,7 +78,7 @@ class _ConsumptionSheetState extends ConsumerState<_ConsumptionSheet> {
               child: ListView.separated(
                 shrinkWrap: true,
                 itemCount: items.length,
-                separatorBuilder: (_, _) => const Divider(height: 1, color: CustomColors.divider),
+                separatorBuilder: (_, _) => Divider(height: 1, color: CustomColors.divider),
                 itemBuilder: (context, i) {
                   final c = items[i];
                   return Padding(
@@ -118,7 +118,7 @@ class _ConsumptionSheetState extends ConsumerState<_ConsumptionSheet> {
             ),
           ],
           const SizedBox(height: 20),
-          const Divider(height: 1, color: CustomColors.divider),
+          Divider(height: 1, color: CustomColors.divider),
           const SizedBox(height: 14),
           Row(
             children: [

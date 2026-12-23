@@ -85,7 +85,7 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(sessionControllerProvider);
-    if (state is! AuthLocked) return const Scaffold(backgroundColor: CustomColors.primary);
+    if (state is! AuthLocked) return Scaffold(backgroundColor: CustomColors.primary);
     final session = state.cached;
     final settings = state.settings;
 
@@ -95,7 +95,7 @@ class _UnlockPageState extends ConsumerState<UnlockPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(28, 48, 28, 24),
           children: [
-            const Center(child: ArgosLogo(size: 30, color: Colors.white)),
+            Center(child: ArgosLogo(size: 30, color: Colors.white)),
             const SizedBox(height: 40),
             Text(
               session == null ? 'Hola' : 'Hola, ${session.user.firstName}',

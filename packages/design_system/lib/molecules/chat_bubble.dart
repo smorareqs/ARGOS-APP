@@ -131,7 +131,7 @@ class ChatBubble extends StatelessWidget {
                     height: 120,
                     color: CustomColors.track,
                     alignment: Alignment.center,
-                    child: const Icon(CustomIcons.photo, color: CustomColors.textMuted),
+                    child: Icon(CustomIcons.photo, color: CustomColors.textMuted),
                   ),
                 ),
               ),

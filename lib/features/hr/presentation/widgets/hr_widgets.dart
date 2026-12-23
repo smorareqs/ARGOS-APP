@@ -306,7 +306,7 @@ class GoalCard extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(goal.label, style: CustomTypography.bodySmall)),
-              const Icon(Icons.card_giftcard_rounded, size: 15, color: CustomColors.secondary),
+              Icon(Icons.card_giftcard_rounded, size: 15, color: CustomColors.secondary),
               const SizedBox(width: 4),
               Text(goal.reward, style: CustomTypography.label.copyWith(color: CustomColors.textPrimary)),
             ],
