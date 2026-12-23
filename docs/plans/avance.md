@@ -1000,6 +1000,26 @@ Para B:
   vacíos ya no borran su correo ni su teléfono.
 * [B] iOS mínimo 15.5 (lo pide ML Kit); `ios/Podfile` ya va en el repositorio. Se queda en la versión
   0.16.0 del lector: desde la 0.17 pide Flutter 3.44. Pendiente: probar con varios DPI reales.
+* [B] **Tareas en equipo, fotos por punto y plantillas** (`fase08.md`, migración `0016_task_teams`). En
+  Equipo, "+" crea una tarea con encargado general y subempleados con su área, desde cero o con una
+  plantilla. En Más: Plantillas de tareas y Checklists de limpieza, donde cada punto dice si pide foto
+  de antes y después, una foto o ninguna. El subempleado marca solo sus áreas y avisa con "Terminé mi
+  parte"; el encargado cierra. La web aún no ofrece esto en su formulario.
+
+### 2026-12-23 · Blancos, compras con factura y control de sucios
+
+* [B] **Inventario de blancos**: disponibles, en custodia, sucios y en lavandería (`GET /inventory/linens`).
+  Precio, lugar y fecha de la última compra solo con `inventory.costs`.
+* [B] **Compras** (`/inventory/purchases`, `inventory.costs`): fecha, lugar, precio por unidad, número y fotos o
+  PDF de la factura (`inventory/invoice`). Registrar suma a la bodega; anular resta y deja el historial. Las
+  cantidades no se editan: se anula y se registra otra.
+* [B] **Control de sucios** (`/inventory/laundry`): custodia o bodega → sucio → lavandería → limpio, o baja con
+  motivo. Lo sucio no cuenta como disponible. Aplica a artículos `washable` (los blancos, por defecto).
+* [B] Al cerrar una tarea, `custody[].soiled` dice cuánto de lo devuelto va sucio. En limpiezas la app propone
+  que todo lo devuelto va sucio y la persona lo baja.
+* [B] Migración `tenant/0017`. Los movimientos suman los tipos `soiled`, `wash`, `clean` y `discard`.
+
+**Para A:** la web ya nombra los movimientos nuevos; faltan ahí las pantallas de blancos, compras y sucios.
 
 ### 2026-12-23 · Justificar llegadas tarde
 

@@ -7,7 +7,7 @@ part of 'task_detail_controller.dart';
 // **************************************************************************
 
 String _$taskDetailControllerHash() =>
-    r'1c44e00d9aa603efe2298c2df1095bb0650f1221';
+    r'9711640bc1a4922343936ccc7e854d5f82dacfb1';
 
 /// Copied from Dart SDK
 class _SystemHash {

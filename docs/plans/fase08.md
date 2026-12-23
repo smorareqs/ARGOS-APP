@@ -1,8 +1,51 @@
-# Fase 8 · Configuración por el administrador
+# Fase 8 · Pedidos del cliente (2026-12-22)
+
+Cada tema tiene su sección. Quien haga otro tema de esta fase agrega la suya aquí.
+
+## Tareas en equipo, fotos por punto y plantillas `[B]`
+
+### Reglas
+
+* `tasks.assigned_to` es el **encargado general**. Nómina, métricas y custodia siguen contando la
+  tarea solo para esa persona.
+* Los **subempleados** están en `task_helpers`, cada uno con sus áreas (`areas`, vacío = ayuda en todo).
+* Un área con el mismo nombre que una sección del checklist (sin distinguir mayúsculas) deja esa
+  sección a cargo del subempleado. Lo que nadie tiene le toca al encargado.
+* Un subempleado con secciones propias solo marca esas. Cualquiera del equipo puede iniciar la tarea;
+  solo el encargado (o quien asigna tareas) la cierra. El subempleado avisa con "Terminé mi parte".
+* Cada punto pide foto de antes y después, una foto o ninguna. Se define en el checklist de la
+  propiedad, en la plantilla o en una sola tarea mientras está pendiente.
+* Una **plantilla** guarda nombre, tipo, horario, equipo con áreas, checklist y fotos. Crear una tarea
+  con ella copia los datos: cambiar la plantilla después no toca las tareas ya creadas.
+
+### Permisos
+
+| Acción | Permiso |
+| --- | --- |
+| Crear tareas y usar plantillas | `tasks.manage` |
+| Crear, editar y borrar plantillas | `tasks.templates` |
+
+### Contrato (migración `0016_task_teams`)
+
+| Ruta | Qué hace |
+| --- | --- |
+| `POST /tasks` | Acepta además `title`, `helpers[{user_id, areas}]`, `items[]`, `template_id` |
+| `PUT /tasks/{id}/helpers` | Cambia los subempleados y sus áreas |
+| `POST /tasks/{id}/my-part` | `{done}`: el subempleado termina o reabre su parte |
+| `PUT /tasks/{id}/checklist` | Checklist propio de la tarea (solo pendiente) |
+| `GET /tasks/default-checklist?property_id=` | El checklist que le tocaría a la tarea |
+| `GET/POST /task-templates`, `PUT/DELETE /task-templates/{id}` | Plantillas |
+
+`TaskRead` suma `title` y `helpers`; el detalle, `can_close` y `my_helper_id`; cada punto, `done_by_name`.
+Todo es aditivo: la web sigue funcionando sin cambios.
+
+**Para A (web):** el formulario de tareas de la web todavía no ofrece equipo, fotos por punto ni plantillas.
+
+## Configuración por el administrador `[B]`
 
 Todo lo configurable de la app lo cambia un administrador, que puede dar cada parte a otros roles.
 
-## 1. Roles y permisos
+### 1. Roles y permisos
 
 - `GET/POST /tenants/{id}/roles`, `PATCH/DELETE …/{role_id}` y `POST …/{role_id}/reset`. Cada rol trae
   `editable` (false solo en Administrador) y `customized` (rol de sistema con permisos ajustados).
@@ -15,7 +58,7 @@ Todo lo configurable de la app lo cambia un administrador, que puede dar cada pa
 - Permisos nuevos: `settings.appearance`, `settings.notifications` (solo Administrador), `tasks.templates`,
   `inventory.costs`, `hr.attendance.review` (Administrador y Supervisor).
 
-## 2. Configuración por partes
+### 2. Configuración por partes
 
 `GET/PATCH /tenants/{id}/settings` pide el permiso de lo que se cambia; si el cambio mezcla partes, todos.
 
@@ -24,6 +67,7 @@ Todo lo configurable de la app lo cambia un administrador, que puede dar cada pa
 | Colores y logos | `settings.appearance` | Más → Configuración → Colores de la app (el logo, en la web) | Marca |
 | Sonido de los avisos | `settings.notifications` | Sonido de los avisos | Avisos |
 | Horarios, tolerancia, instrucciones, datos | `tenant.settings` | Horarios y reglas | Empresa |
+| Plantillas y fotos de las tareas | `tasks.templates` | Tareas y plantillas | (pendiente) |
 | Roles y permisos | `roles.manage` | Roles y permisos | Roles y permisos |
 
 Cada parte muestra "Lo puede cambiar: …" con los roles que tienen su permiso. Para sumar una parte en la app
@@ -33,7 +77,7 @@ En la app los colores salen de `CustomColors`, que ya no es `const`: `applyBrand
 `ArgosApp` redibuja todo. Los colores de estado (éxito, aviso, error) no cambian. Al cerrar sesión vuelven los
 de ARGOS. Donde se ve la marca de la empresa va "Con tecnología de ARGOS".
 
-## 3. Sonido de los avisos
+### 3. Sonido de los avisos
 
 - Claves: `argos`, `brisa`, `campana`, `gota`, `system` (el del teléfono) y `silent`. Los archivos están en
   `android/app/src/main/res/raw`, `ios/Runner/Sounds` y `WEB/public/sounds`: agregar uno exige publicar una
@@ -45,11 +89,11 @@ de ARGOS. Donde se ve la marca de la empresa va "Con tecnología de ARGOS".
 - `/auth/me` trae `tenant.notification_sound` ya resuelto. Con la app abierta lo toca la app (canal
   `argos/sound`); cerrada, el push.
 
-## 4. Cambios al momento
+### 4. Cambios al momento
 
 Al cambiar un rol, los colores o el sonido, el servidor manda `session.changed` por `/ws` a quienes les toca, y
 la app vuelve a leer `/auth/me`. La web lo toma al recargar.
 
-## 5. Publicar
+### 5. Publicar
 
 Migración `shared/0008_role_overrides_sound`; `argos migrate up` además sincroniza los roles.

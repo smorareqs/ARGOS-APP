@@ -7,6 +7,7 @@ import 'package:argos_app/core/outbox/outbox_providers.dart';
 import 'package:argos_app/features/tasks/data/datasources/tasks_remote_datasource.dart';
 import 'package:argos_app/features/tasks/models/task_detail.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
+import 'package:argos_app/features/tasks/models/task_team.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -48,6 +49,7 @@ class CustodyReturn {
     required this.returned,
     required this.consumed,
     required this.kept,
+    this.soiled = 0,
   });
 
   final String itemId;
@@ -55,11 +57,15 @@ class CustodyReturn {
   final double consumed;
   final double kept;
 
+  /// De lo devuelto, cuánto va sucio a lavandería.
+  final double soiled;
+
   Map<String, Object> toJson() => {
     'item_id': itemId,
     'returned': returned,
     'consumed': consumed,
     'kept': kept,
+    if (soiled > 0) 'soiled': soiled,
   };
 }
 
@@ -218,6 +224,16 @@ class TasksRepository {
     waitUploads: true,
   );
 
+  /// "Terminé mi parte" del subempleado; espera a que suban sus fotos.
+  Future<TaskDetail> setMyPart(TaskDetail task, {required bool done}) => _act(
+    task,
+    'POST',
+    '/tasks/${task.id}/my-part',
+    {'done': done},
+    label: 'Mi parte ${task.summary.property.code}',
+    waitUploads: done,
+  );
+
   // ── Supervisor (en línea) ─────────────────────────────
 
   Future<TaskDetail> decide(TaskDetail task, {required bool approve, String? note}) async {
@@ -251,6 +267,39 @@ class TasksRepository {
     );
     _emit(id);
   }
+
+  /// Crea una tarea con su equipo y su checklist. Devuelve su id.
+  Future<String> create(Map<String, Object?> body) async {
+    final id = '${(await _remote.create(body))['id']}';
+    _emit(id);
+    return id;
+  }
+
+  Future<void> setHelpers(String id, List<TaskHelper> helpers) async {
+    await _remote.setHelpers(id, [for (final h in helpers) h.toJson()]);
+    _emit(id);
+  }
+
+  Future<void> setChecklist(String id, List<DraftItem> items) async {
+    await _remote.setChecklist(id, [for (final i in items) i.toJson()]);
+    _emit(id);
+  }
+
+  Future<List<DraftItem>> defaultChecklist(String propertyId) async =>
+      DraftItem.listFrom((await _remote.defaultChecklist(propertyId))['items']);
+
+  Future<List<TaskTemplate>> templates() async =>
+      [for (final t in await _remote.templates()) TaskTemplate.fromJson(t)];
+
+  Future<void> saveTemplate(String? id, Map<String, Object?> body) => _remote.saveTemplate(id, body);
+
+  Future<void> deleteTemplate(String id) => _remote.deleteTemplate(id);
+
+  Future<List<ChecklistTemplate>> checklists() async =>
+      [for (final c in await _remote.checklists()) ChecklistTemplate.fromJson(c)];
+
+  Future<void> saveChecklist(String? id, {required String name, required List<DraftItem> items}) =>
+      _remote.saveChecklist(id, {'name': name, 'items': [for (final i in items) i.toJson()]});
 
   // ── Interno ──────────────────────────────────────────
 
@@ -391,6 +440,13 @@ Map<String, dynamic> applyLocal(
       custody.removeWhere((c) => qty(c) <= 0.0005);
       json['consumption'] = consumption;
       event('consumption', 'Registró insumos', parts.join(', '));
+    case ('POST', 'my-part'):
+      final done = data['done'] == true;
+      json['helpers'] = [
+        for (final h in (json['helpers'] as List? ?? const []).whereType<Map>())
+          {...h, if (h['user_id'] == json['my_helper_id']) 'done_at': done ? at : null},
+      ];
+      if (done) event('part_done', 'Terminó su parte');
     case ('POST', 'complete'):
       json['status'] = 'done';
       json['finished_at'] = at;

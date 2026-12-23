@@ -52,6 +52,13 @@ const settingSections = [
     title: 'Horarios y reglas',
     detail: 'Entrada, salida, llegadas tarde y huéspedes',
   ),
+  SettingSection(
+    permission: 'tasks.templates',
+    route: '/task-templates',
+    icon: CustomIcons.cleaning,
+    title: 'Tareas y plantillas',
+    detail: 'Pasos, equipo y fotos de cada tarea',
+  ),
 ];
 
 /// Configuración de la empresa (fase08.md): cada parte dice qué roles la

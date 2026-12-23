@@ -1,4 +1,6 @@
 import 'package:argos_app/core/utils/date_labels.dart';
+import 'package:argos_app/features/auth/presentation/providers/auth_state.dart';
+import 'package:argos_app/features/auth/presentation/providers/session_controller.dart';
 import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
 import 'package:argos_app/features/hr/presentation/widgets/punch_selfies.dart';
@@ -59,6 +61,8 @@ class _TeamPageState extends ConsumerState<TeamPage> {
     // Quién marcó ese día (solo se muestra si hay marcajes que leer).
     final punches = ref.watch(teamAttendanceProvider(_dayKey(_date))).valueOrNull ?? const <AttendanceRecord>[];
     final today = DateUtils.dateOnly(widget.today ?? DateTime.now());
+    final auth = ref.watch(sessionControllerProvider);
+    final canCreate = auth is AuthSignedIn && auth.session.can('tasks.manage');
 
     return SafeArea(
       bottom: false,
@@ -81,6 +85,15 @@ class _TeamPageState extends ConsumerState<TeamPage> {
                     ],
                   ),
                 ),
+                if (canCreate)
+                  IconButton(
+                    tooltip: 'Nueva tarea',
+                    icon: Icon(CustomIcons.add, color: CustomColors.primary),
+                    onPressed: () async {
+                      final created = await context.push<DateTime>('/tasks/new?date=${_dayKey(_date)}');
+                      if (created != null && mounted) setState(() => _date = created);
+                    },
+                  ),
                 IconButton(
                   tooltip: 'Día anterior',
                   icon: Icon(Icons.chevron_left_rounded, color: CustomColors.primary),

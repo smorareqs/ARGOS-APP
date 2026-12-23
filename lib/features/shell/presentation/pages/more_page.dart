@@ -44,11 +44,25 @@ class MorePage extends ConsumerWidget {
             child: Column(
               children: [
                 const ChatEntryTile(),
+                if (session.can('tasks.manage') || session.can('tasks.templates'))
+                  AppListTile(
+                    icon: CustomIcons.activities,
+                    title: 'Plantillas de tareas',
+                    subtitle: 'Las tareas de siempre, ya armadas',
+                    onTap: () => context.push('/task-templates'),
+                  ),
+                if (session.can('properties.manage'))
+                  AppListTile(
+                    icon: CustomIcons.camera,
+                    title: 'Checklists de limpieza',
+                    subtitle: 'Qué se revisa y qué puntos piden foto',
+                    onTap: () => context.push('/checklists'),
+                  ),
                 if (session.permissions.contains('inventory.read'))
                   AppListTile(
                     icon: CustomIcons.equipment,
                     title: 'Inventario',
-                    subtitle: 'Mi custodia, sacar artículos y reposición',
+                    subtitle: 'Mi custodia, blancos y control de sucios',
                     onTap: () => context.push('/inventory'),
                   ),
                 if (session.can('maintenance.read'))
@@ -73,6 +87,27 @@ class MorePage extends ConsumerWidget {
                     onTap: () => context.push('/reports'),
                   ),
                 if (session.permissions.contains('hr.attendance.review')) const JustificationsTile(),
+                if (session.permissions.contains('hr.requests.own'))
+                  AppListTile(
+                    icon: CustomIcons.calendar,
+                    title: 'Mis turnos',
+                    subtitle: 'Tu horario de las próximas semanas',
+                    onTap: () => context.push('/roster'),
+                  ),
+                if (session.permissions.contains('hr.requests.own') || session.permissions.contains('hr.requests.team'))
+                  AppListTile(
+                    icon: CustomIcons.document,
+                    title: 'Solicitudes',
+                    subtitle: 'Vacaciones, permisos y cambios de turno',
+                    onTap: () => context.push('/hr/requests'),
+                  ),
+                if (session.permissions.contains('hr.evaluations.own') || session.permissions.contains('hr.evaluations.team') || session.permissions.contains('hr.evaluations.manage'))
+                  AppListTile(
+                    icon: CustomIcons.verified,
+                    title: 'Evaluaciones',
+                    subtitle: 'Evaluar a tu equipo y ver resultados',
+                    onTap: () => context.push('/evaluations'),
+                  ),
                 if (session.permissions.contains('hr.attendance.own'))
                   AppListTile(
                     icon: CustomIcons.time,
@@ -90,7 +125,7 @@ class MorePage extends ConsumerWidget {
                   AppListTile(
                     icon: CustomIcons.filter,
                     title: 'Configuración',
-                    subtitle: 'Roles y permisos, colores, sonido y horarios',
+                    subtitle: 'Ajustes de la app para todo el equipo',
                     onTap: () => context.push('/settings'),
                   ),
                 AppListTile(

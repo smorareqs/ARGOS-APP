@@ -59,6 +59,13 @@ class TaskDetailController extends _$TaskDetailController {
     _set(await _repo.setItem(t, itemId, isDone: isDone, notes: notes));
   }
 
+  /// "Terminé mi parte" (subempleado).
+  Future<void> setMyPart(bool done) async {
+    final t = _task;
+    if (t == null) return;
+    _set(await _repo.setMyPart(t, done: done));
+  }
+
   /// Marca o desmarca todos los puntos de una sección.
   Future<void> setSection(String section, bool done) async {
     var t = _task;

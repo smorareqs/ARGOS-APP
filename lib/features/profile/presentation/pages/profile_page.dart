@@ -78,6 +78,27 @@ class ProfilePage extends ConsumerWidget {
                     subtitle: 'Tus pagos de cada quincena',
                     onTap: () => context.push('/payslips'),
                   ),
+                if (session.can('hr.requests.own'))
+                  AppListTile(
+                    icon: CustomIcons.calendar,
+                    title: 'Mis turnos',
+                    subtitle: 'Tu horario de las próximas semanas',
+                    onTap: () => context.push('/roster'),
+                  ),
+                if (session.can('hr.requests.own') || session.can('hr.requests.team'))
+                  AppListTile(
+                    icon: CustomIcons.document,
+                    title: 'Solicitudes',
+                    subtitle: 'Vacaciones, permisos y cambios de turno',
+                    onTap: () => context.push('/hr/requests'),
+                  ),
+                if (session.can('hr.evaluations.own') || session.can('hr.evaluations.team') || session.can('hr.evaluations.manage'))
+                  AppListTile(
+                    icon: CustomIcons.verified,
+                    title: 'Evaluaciones',
+                    subtitle: 'Tus resultados y su acuse',
+                    onTap: () => context.push('/evaluations'),
+                  ),
                 if (session.can('hr.disciplinary.own'))
                   AppListTile(
                     icon: CustomIcons.notes,
@@ -117,7 +138,7 @@ class ProfilePage extends ConsumerWidget {
                 AppListTile(
                   icon: CustomIcons.filter,
                   title: 'Configuración',
-                  subtitle: online ? 'Roles y permisos, colores, sonido y horarios' : needsConnection,
+                  subtitle: online ? 'Ajustes de la app para todo el equipo' : needsConnection,
                   onTap: online ? () => context.push('/settings') : null,
                 ),
               if (session.can('maintenance.report') && !session.can('maintenance.execute'))
@@ -190,7 +211,11 @@ class ProfilePage extends ConsumerWidget {
   }
 
   static bool _hasWork(Session s) =>
-      s.can('hr.attendance.own') || s.can('metrics.own') || s.can('hr.disciplinary.own');
+      s.can('hr.attendance.own') ||
+      s.can('metrics.own') ||
+      s.can('hr.disciplinary.own') ||
+      s.can('hr.requests.own') ||
+      s.can('hr.evaluations.own');
 
   static String _quickUnlockLabel(QuickUnlockSettings? settings) {
     if (settings == null) return '';

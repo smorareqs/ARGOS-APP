@@ -31,7 +31,11 @@ import 'package:argos_app/features/settings/presentation/pages/sound_settings_pa
 import 'package:argos_app/features/shell/presentation/pages/home_shell_page.dart';
 import 'package:argos_app/features/sync/presentation/pages/sync_page.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
+import 'package:argos_app/features/tasks/models/task_team.dart';
 import 'package:argos_app/features/inventory/presentation/pages/inventory_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/linen_detail_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/purchase_form_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/purchase_pages.dart';
 import 'package:argos_app/features/notifications/presentation/pages/notification_preferences_page.dart';
 import 'package:argos_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:argos_app/features/tickets/presentation/pages/report_ticket_page.dart';
@@ -40,11 +44,16 @@ import 'package:argos_app/features/tickets/presentation/pages/tickets_page.dart'
 import 'package:argos_app/features/tasks/presentation/pages/task_close_page.dart';
 import 'package:argos_app/features/tasks/presentation/pages/task_detail_page.dart';
 import 'package:argos_app/features/tasks/presentation/pages/task_execution_page.dart';
+import 'package:argos_app/features/tasks/presentation/pages/task_form_page.dart';
+import 'package:argos_app/features/tasks/presentation/pages/task_templates_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/attendance_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/disciplinary_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/justifications_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/evaluations_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/payslips_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/requests_pages.dart';
+import 'package:argos_app/features/hr/presentation/pages/roster_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -116,6 +125,36 @@ GoRouter appRouter(Ref ref) {
         path: '/profile/components',
         builder: (context, state) => const ComponentCatalogPage(),
       ),
+      // Antes de /tasks/:id, para que "new" no se lea como un id.
+      GoRoute(
+        path: '/tasks/new',
+        builder: (context, state) => TaskFormPage(
+          template: state.extra is TaskTemplate ? state.extra! as TaskTemplate : null,
+          date: DateTime.tryParse(state.uri.queryParameters['date'] ?? ''),
+        ),
+      ),
+      GoRoute(
+        path: '/tasks/:id/checklist',
+        builder: (context, state) => ChecklistEditPage(
+          taskId: state.pathParameters['id'],
+          items: state.extra is List<DraftItem> ? state.extra! as List<DraftItem> : const [],
+        ),
+      ),
+      GoRoute(path: '/task-templates', builder: (context, state) => const TaskTemplatesPage()),
+      GoRoute(
+        path: '/task-templates/edit',
+        builder: (context, state) => TaskFormPage(
+          asTemplate: true,
+          template: state.extra is TaskTemplate ? state.extra! as TaskTemplate : null,
+        ),
+      ),
+      GoRoute(path: '/checklists', builder: (context, state) => const ChecklistsPage()),
+      GoRoute(
+        path: '/checklists/edit',
+        builder: (context, state) => ChecklistEditPage(
+          checklist: state.extra is ChecklistTemplate ? state.extra! as ChecklistTemplate : null,
+        ),
+      ),
       GoRoute(
         path: '/tasks/:id',
         builder: (context, state) => TaskDetailPage(
@@ -139,6 +178,19 @@ GoRouter appRouter(Ref ref) {
         ),
       ),
       GoRoute(path: '/inventory', builder: (context, state) => const InventoryPage(showBack: true)),
+      GoRoute(
+        path: '/inventory/linens/:id',
+        builder: (context, state) => LinenDetailPage(itemId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/inventory/purchases', builder: (context, state) => const PurchasesPage()),
+      GoRoute(
+        path: '/inventory/purchases/new',
+        builder: (context, state) => PurchaseFormPage(itemId: state.uri.queryParameters['item']),
+      ),
+      GoRoute(
+        path: '/inventory/purchases/:id',
+        builder: (context, state) => PurchaseDetailPage(purchaseId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/sync', builder: (context, state) => const SyncPage()),
       // Fase 8: configuración de la empresa.
       GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
@@ -237,6 +289,14 @@ GoRouter appRouter(Ref ref) {
         path: '/disciplinary/:id',
         builder: (context, state) => DisciplinaryDetailPage(id: state.pathParameters['id']!),
       ),
+      // Fase 7: turnos, solicitudes y evaluaciones.
+      GoRoute(path: '/roster', builder: (context, state) => const RosterPage()),
+      GoRoute(path: '/hr/requests', builder: (context, state) => const RequestsPage()),
+      GoRoute(path: '/hr/requests/new', builder: (context, state) => const NewRequestPage()),
+      GoRoute(path: '/hr/requests/:id', builder: (context, state) => RequestDetailPage(id: state.pathParameters['id']!)),
+      GoRoute(path: '/evaluations', builder: (context, state) => const EvaluationsPage()),
+      GoRoute(path: '/evaluations/new', builder: (context, state) => const NewEvaluationPage()),
+      GoRoute(path: '/evaluations/:id', builder: (context, state) => EvaluationDetailPage(id: state.pathParameters['id']!)),
       GoRoute(path: '/metrics', builder: (context, state) => const MyMetricsPage()),
       GoRoute(path: '/metrics/team', builder: (context, state) => const TeamMetricsPage()),
       GoRoute(path: '/reports', builder: (context, state) => const ReportsPage(showBack: true)),

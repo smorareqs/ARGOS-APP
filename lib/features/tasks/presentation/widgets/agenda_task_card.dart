@@ -66,7 +66,7 @@ class AgendaTaskCard extends StatelessWidget {
     final window = task.windowLabel;
     return Semantics(
       button: onTap != null,
-      label: '${task.property.name}, ${task.type.label}, $label'
+      label: '${task.property.name}, ${task.label}, $label'
           '${window == null ? '' : ', $window'}',
       child: ExcludeSemantics(
         child: TaskCard(
@@ -76,9 +76,11 @@ class AgendaTaskCard extends StatelessWidget {
           statusVariant: variant,
           meta: [
             if (window != null) TaskMeta(icon: CustomIcons.time, label: window),
-            TaskMeta(icon: taskTypeIcon(task.type), label: task.type.label),
+            TaskMeta(icon: taskTypeIcon(task.type), label: task.label),
             if (showAssignee)
               TaskMeta(icon: CustomIcons.person, label: task.assigneeName ?? 'Sin asignar'),
+            if (task.helpers.isNotEmpty)
+              TaskMeta(icon: CustomIcons.team, label: 'Equipo de ${task.helpers.length + 1}'),
             if (unsynced) const TaskMeta(icon: CustomIcons.uploadQueued, label: 'Por enviar'),
           ],
           checklistDone: task.status == TaskStatus.inProgress || task.status == TaskStatus.returned

@@ -32,10 +32,22 @@ class _Line {
 
   final CustodyLine c;
   int returned = 0;
+
+  /// De lo devuelto, lo que va sucio a lavandería.
+  int soiled = 0;
   int consumed = 0;
   int kept;
 
   int get custody => c.quantity.floor();
+
+  /// Lo que se devuelve de una limpieza suele ser lo usado: sigue a
+  /// "Devuelvo" y se baja si algo vuelve limpio.
+  void giveBack(int value, {required bool dirty}) {
+    final all = dirty && soiled == returned;
+    returned = value;
+    if (c.washable) soiled = all ? value : (soiled > value ? value : soiled);
+  }
+
   int get difference => custody - returned - consumed - kept;
 }
 
@@ -97,6 +109,7 @@ class _TaskClosePageState extends ConsumerState<TaskClosePage> {
             CustodyReturn(
               itemId: l.c.itemId,
               returned: l.returned.toDouble(),
+              soiled: l.soiled.toDouble(),
               consumed: l.consumed.toDouble(),
               // Las fracciones (litros) se quedan con la persona.
               kept: l.kept + (l.c.quantity - l.custody),
@@ -150,7 +163,8 @@ class _TaskClosePageState extends ConsumerState<TaskClosePage> {
 
     final auth = ref.watch(sessionControllerProvider);
     final offline = auth is AuthSignedIn && auth.offline;
-    final verb = task.summary.type.isCleaning ? 'limpieza' : task.summary.type.label.toLowerCase();
+    final cleaning = task.summary.type.isCleaning;
+    final verb = cleaning ? 'limpieza' : task.summary.type.label.toLowerCase();
 
     return FormScaffold(
       title: 'Antes de cerrar',
@@ -230,7 +244,7 @@ class _TaskClosePageState extends ConsumerState<TaskClosePage> {
                 onPressed: () => setState(() {
                   for (final l in lines) {
                     l
-                      ..returned = l.custody
+                      ..giveBack(l.custody, dirty: cleaning)
                       ..consumed = 0
                       ..kept = 0;
                   }
@@ -242,7 +256,7 @@ class _TaskClosePageState extends ConsumerState<TaskClosePage> {
           const SizedBox(height: 4),
           Text(
             'Indica qué devuelves a la bodega, qué gastaste y con qué te quedas para la '
-            'siguiente tarea. Los blancos y llaves no se consumen.',
+            'siguiente tarea. Los blancos y llaves no se consumen; di cuántos blancos van sucios.',
             style: CustomTypography.bodySmall,
           ),
           const SizedBox(height: 12),
@@ -254,7 +268,9 @@ class _TaskClosePageState extends ConsumerState<TaskClosePage> {
               returned: l.returned,
               consumed: l.consumed,
               kept: l.kept,
-              onReturnedChanged: (v) => setState(() => l.returned = v),
+              soiled: l.soiled,
+              onSoiledChanged: l.c.washable ? (v) => setState(() => l.soiled = v) : null,
+              onReturnedChanged: (v) => setState(() => l.giveBack(v, dirty: cleaning)),
               onConsumedChanged: l.c.returnable ? null : (v) => setState(() => l.consumed = v),
               onKeptChanged: (v) => setState(() => l.kept = v),
             ),

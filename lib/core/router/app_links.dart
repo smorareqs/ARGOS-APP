@@ -6,6 +6,8 @@ import 'package:go_router/go_router.dart';
 /// aún no existen en esta versión muestran un mensaje en lugar de fallar.
 const _available = [
   '/tasks/',
+  '/task-templates',
+  '/checklists',
   '/tickets',
   '/inventory',
   '/alerts',

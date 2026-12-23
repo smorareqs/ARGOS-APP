@@ -16,6 +16,7 @@ const settingPermissions = [
   'settings.appearance',
   'settings.notifications',
   'tenant.settings',
+  'tasks.templates',
 ];
 
 const permissionModules = [

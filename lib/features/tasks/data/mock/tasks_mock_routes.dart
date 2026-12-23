@@ -4,6 +4,8 @@ import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:argos_app/features/tasks/data/datasources/tasks_remote_datasource.dart';
 import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
+part 'linens_mock.dart';
+
 /// Rutas simuladas de tareas e inventario (fase02 §4) con la misma forma
 /// que el backend real (`TaskRead`, `TaskDetail`, `MyInventory`).
 ///
@@ -17,6 +19,18 @@ void registerTasksMockRoutes(MockBackend backend, {DateTime Function()? clock}) 
   backend
     ..on('GET', '/tasks', api.list)
     ..on('GET', '/tasks/assignables', api.assignables)
+    ..on('GET', '/tasks/default-checklist', api.defaultChecklist)
+    ..on('POST', '/tasks', api.create)
+    ..on('PUT', '/tasks/{id}/helpers', api.helpers)
+    ..on('PUT', '/tasks/{id}/checklist', api.checklist)
+    ..on('POST', '/tasks/{id}/my-part', api.myPart)
+    ..on('GET', '/task-templates', api.templates)
+    ..on('POST', '/task-templates', api.saveTemplate)
+    ..on('PUT', '/task-templates/{id}', api.saveTemplate)
+    ..on('DELETE', '/task-templates/{id}', api.deleteTemplate)
+    ..on('GET', '/checklist-templates', api.checklists)
+    ..on('POST', '/checklist-templates', api.saveChecklist)
+    ..on('PATCH', '/checklist-templates/{id}', api.saveChecklist)
     ..on('GET', '/tasks/{id}', api.detail)
     ..on('POST', '/tasks/{id}/start', api.start)
     ..on('PATCH', '/tasks/{id}/checklist/{item}', api.item)
@@ -28,7 +42,15 @@ void registerTasksMockRoutes(MockBackend backend, {DateTime Function()? clock}) 
     ..on('GET', '/properties/{id}/access-info', api.accessInfo)
     ..on('GET', '/inventory/me', api.myInventory)
     ..on('POST', '/inventory/movements', api.movement)
-    ..on('POST', '/inventory/restock-requests', api.restock);
+    ..on('POST', '/inventory/restock-requests', api.restock)
+    ..on('GET', '/inventory/linens', api.linens)
+    ..on('PATCH', '/inventory/items/{id}', api.updateItem)
+    ..on('GET', '/inventory/laundry', api.laundry)
+    ..on('POST', '/inventory/laundry', api.moveLaundry)
+    ..on('GET', '/inventory/purchases', api.purchases)
+    ..on('POST', '/inventory/purchases', api.createPurchase)
+    ..on('PATCH', '/inventory/purchases/{id}', api.updatePurchase)
+    ..on('POST', '/inventory/purchases/{id}/void', api.voidPurchase);
 }
 
 const _properties = [
@@ -99,7 +121,10 @@ const _team = [
   ('u-luis', 'Luis Pérez', 'maintenance'),
 ];
 
-const _catalog = [
+/// (id, código, nombre, categoría, unidad, existencia inicial).
+typedef _CatalogItem = (String, String, String, String, String, double);
+
+const _catalog = <_CatalogItem>[
   ('it-toa-ban', 'TOA-BAN', 'Toalla de baño', 'linens', 'unidad', 64.0),
   ('it-toa-man', 'TOA-MAN', 'Toalla de manos', 'linens', 'unidad', 48.0),
   ('it-sab-que', 'SAB-QUE', 'Juego de sábanas queen', 'linens', 'juego', 26.0),
@@ -117,6 +142,7 @@ class _MockTasksApi {
     for (final c in _catalog) {
       _stock[c.$1] = c.$6;
     }
+    _seedLinens();
   }
 
   final DateTime Function() _now;
@@ -128,6 +154,16 @@ class _MockTasksApi {
   final _custody = <String, Map<String, double>>{};
   final _custodySince = <String, String>{};
   final _stock = <String, double>{};
+
+  /// Artículos: el catálogo más los que se dan de alta al comprar.
+  final _items = <_CatalogItem>[..._catalog];
+  final _mins = <String, double>{};
+
+  /// Lo sucio y lo que está en lavandería, por artículo.
+  final _dirty = <String, double>{};
+  final _washing = <String, double>{};
+  final _laundryLog = <Map<String, dynamic>>[];
+  final _purchases = <Map<String, dynamic>>[];
   final _requests = <String, List<Map<String, dynamic>>>{};
 
   // ── Sesión ────────────────────────────────────────────
@@ -165,6 +201,12 @@ class _MockTasksApi {
         final stored = _tasks.putIfAbsent('${t['id']}', () => t);
         out.add(_read(stored));
       }
+    }
+    // Las creadas en la app: propias o, para quien administra, todas.
+    final iso = TasksRemoteDataSource.isoDate(date);
+    for (final t in _tasks.values) {
+      if (!'${t['id']}'.startsWith('new-') || t['date'] != iso) continue;
+      if (!mine || t['assignee_id'] == who.$1 || _helper(t, who.$1) != null) out.add(_read(t));
     }
     return MockResponse.json({'items': out});
   }
@@ -215,10 +257,10 @@ class _MockTasksApi {
     return MockResponse.json(_detail(t, who));
   }
 
-  MockResponse? _guard(MockRequest req, (String, String, String)? who, Map<String, dynamic>? t, {String? status}) {
+  MockResponse? _guard(MockRequest req, (String, String, String)? who, Map<String, dynamic>? t, {String? status, bool lead = false}) {
     if (who == null) return MockResponse.problem(401, 'Token inválido o expirado.');
     if (t == null) return MockResponse.problem(404, 'La tarea no existe.');
-    if (t['assignee_id'] != who.$1) {
+    if (t['assignee_id'] != who.$1 && (lead || _helper(t, who.$1) == null)) {
       return MockResponse.problem(403, 'Solo quien tiene asignada la tarea puede ejecutarla.');
     }
     if (status != null && t['status'] != status) {
@@ -250,10 +292,18 @@ class _MockTasksApi {
     final items = (t!['items'] as List).cast<Map<String, dynamic>>();
     final item = items.where((i) => i['id'] == req.pathParams['item']).firstOrNull;
     if (item == null) return MockResponse.problem(404, 'El punto no existe.');
+    final me = _helper(t, who!.$1);
+    if (me != null) {
+      final own = _ownItems(t, me);
+      if (own.isNotEmpty && !own.contains(item)) {
+        return MockResponse.problem(403, 'Ese punto es del área de otra persona.');
+      }
+    }
     final body = req.json;
     if (body['is_done'] is bool) {
       item['is_done'] = body['is_done'];
       item['done_at'] = body['is_done'] == true ? _iso() : null;
+      item['done_by_name'] = body['is_done'] == true ? who.$2 : null;
     }
     if (body.containsKey('notes')) item['notes'] = body['notes'];
     return MockResponse.json(_item(item));
@@ -303,7 +353,7 @@ class _MockTasksApi {
   MockResponse complete(MockRequest req) {
     final who = _who(req);
     final t = _task(req);
-    final bad = _guard(req, who, t, status: 'in_progress');
+    final bad = _guard(req, who, t, status: 'in_progress', lead: true);
     if (bad != null) return bad;
     final items = (t!['items'] as List).cast<Map<String, dynamic>>();
     if (items.any((i) => i['is_done'] != true)) {
@@ -338,7 +388,14 @@ class _MockTasksApi {
       if (accounted - e.value > 0.0005) {
         return MockResponse.problem(422, 'Declaraste más ${item.$3} de los que tienes.');
       }
-      _stock[e.key] = (_stock[e.key] ?? 0) + n('returned');
+      if (n('soiled') > n('returned') || (n('soiled') > 0 && item.$4 != 'linens')) {
+        return MockResponse.problem(422, 'Lo sucio no puede pasar de lo que devuelves.');
+      }
+      _stock[e.key] = (_stock[e.key] ?? 0) + n('returned') - n('soiled');
+      if (n('soiled') > 0) {
+        _dirty[e.key] = (_dirty[e.key] ?? 0) + n('soiled');
+        _logLaundry('soiled', e.key, n('soiled'), who.$2, task: (t['number'] as num?)?.toInt());
+      }
       if (e.value - accounted > 0.0005) missing.add('${item.$3} ${_num(e.value - accounted)}');
       if (n('kept') > 0.0005) {
         custody[e.key] = n('kept');
@@ -396,6 +453,7 @@ class _MockTasksApi {
       final p = _team.where((p) => p.$1 == body['assignee_id']).firstOrNull;
       t['assignee_id'] = p?.$1;
       t['assignee_name'] = p?.$2;
+      (t['helpers'] as List?)?.removeWhere((h) => (h as Map)['user_id'] == p?.$1);
       parts.add(p == null ? 'sin asignar' : 'a ${p.$2}');
     }
     for (final k in ['date', 'start', 'end']) {
@@ -406,6 +464,203 @@ class _MockTasksApi {
     }
     _event(t, 'rescheduled', 'Reprogramada', who.$2, '${parts.join(' ')} · ${body['reason']}');
     return MockResponse.json(_read(t));
+  }
+
+  // ── Equipo, checklist y plantillas ────────────────────
+
+  final _templates = <String, Map<String, dynamic>>{
+    'tpl-bano': {
+      'id': 'tpl-bano',
+      'name': 'Cama y baño exprés',
+      'type': 'touch_up',
+      'priority': 'normal',
+      'start': '09:00',
+      'end': '10:30',
+      'notes': 'Toallas nuevas en el clóset.',
+      'assignee_id': 'u-ana',
+      'helpers': [
+        {
+          'user_id': 'u-marta',
+          'areas': ['Baño'],
+        },
+      ],
+      'items': [
+        for (final (s, x, photo, pair) in _cleaningChecklist.take(8))
+          {'section': s, 'text': x, 'requires_photo': photo || pair, 'requires_before_after': pair},
+      ],
+      'times_used': 12,
+    },
+  };
+  late final _checklists = <String, Map<String, dynamic>>{
+    'cl-estandar': {
+      'id': 'cl-estandar',
+      'name': 'Limpieza estándar',
+      'is_default': true,
+      'properties_count': _properties.length,
+      'items': [
+        for (final (s, x, photo, pair) in _cleaningChecklist)
+          {'section': s, 'text': x, 'requires_photo': photo || pair, 'requires_before_after': pair},
+      ],
+    },
+  };
+  var _created = 0;
+
+  static Map<String, dynamic>? _helper(Map<String, dynamic> t, String userId) =>
+      (t['helpers'] as List? ?? const []).cast<Map<String, dynamic>>().where((h) => h['user_id'] == userId).firstOrNull;
+
+  static List<Map<String, dynamic>> _ownItems(Map<String, dynamic> t, Map<String, dynamic> helper) {
+    final areas = [for (final a in helper['areas'] as List) '$a'.toLowerCase()];
+    return [
+      for (final i in (t['items'] as List).cast<Map<String, dynamic>>())
+        if (areas.contains('${i['section']}'.toLowerCase())) i,
+    ];
+  }
+
+  MockResponse? _managerOnly(MockRequest req) {
+    final who = _who(req);
+    if (who == null) return MockResponse.problem(401, 'Token inválido o expirado.');
+    return _manager(who) ? null : MockResponse.problem(403, 'No tienes permiso para esto.');
+  }
+
+  List<Map<String, dynamic>> _crew(Object? helpers) => [
+    for (final h in (helpers as List? ?? const []).whereType<Map>())
+      {
+        'user_id': h['user_id'],
+        'name': _team.where((p) => p.$1 == h['user_id']).firstOrNull?.$2 ?? '',
+        'areas': [...(h['areas'] as List? ?? const [])],
+        'done_at': null,
+      },
+  ];
+
+  List<Map<String, dynamic>> _points(String taskId, Object? items) => [
+    for (final (n, i) in (items as List? ?? const []).whereType<Map>().indexed)
+      {
+        'id': '$taskId-p${_created++}',
+        'section': i['section'],
+        'position': n,
+        'text': i['text'],
+        'requires_photo': i['requires_photo'] ?? false,
+        'requires_before_after': i['requires_before_after'] ?? false,
+        'is_done': false,
+        'done_at': null,
+        'notes': null,
+      },
+  ];
+
+  MockResponse defaultChecklist(MockRequest req) =>
+      _managerOnly(req) ?? MockResponse.json({'items': _checklists['cl-estandar']!['items']});
+
+  MockResponse create(MockRequest req) {
+    final bad = _managerOnly(req);
+    if (bad != null) return bad;
+    final who = _who(req)!;
+    final body = req.json;
+    final property = _properties.where((p) => 'prop-${p.$1.toLowerCase()}' == body['property_id']).firstOrNull;
+    if (property == null) return MockResponse.problem(422, 'Esa propiedad no existe.');
+    final id = 'new-${++_created}';
+    final template = _templates[body['template_id']];
+    if (template != null) template['times_used'] = (template['times_used'] as int) + 1;
+    final t = _buildTask(
+      id: id,
+      number: 900 + _created,
+      iso: '${body['date']}',
+      day: DateTime.parse('${body['date']}'),
+      index: 3,
+      property: property,
+      window: ('${body['start']}', '${body['end']}'),
+      relation: 1,
+      yesterday: false,
+      type: '${body['type']}',
+      notes: body['notes'] as String?,
+      userId: '${body['assignee_id']}',
+      assigneeName: _team.where((p) => p.$1 == body['assignee_id']).firstOrNull?.$2 ?? '',
+    );
+    t['assignee_id'] = body['assignee_id'];
+    if (body['assignee_id'] == null) t['assignee_name'] = null;
+    t['title'] = body['title'] ?? template?['name'];
+    t['priority'] = body['priority'] ?? 'normal';
+    t['reservation_id'] = null;
+    t['reservation_code'] = null;
+    t['helpers'] = _crew(body['helpers']);
+    if (body['items'] != null) t['items'] = _points(id, body['items']);
+    t['timeline'] = <Map<String, dynamic>>[];
+    _event(t, 'created', 'Creada', who.$2);
+    _tasks[id] = t;
+    return MockResponse.json(_read(t), status: 201);
+  }
+
+  MockResponse helpers(MockRequest req) {
+    final bad = _managerOnly(req);
+    if (bad != null) return bad;
+    final t = _task(req);
+    if (t == null) return MockResponse.problem(404, 'La tarea no existe.');
+    t['helpers'] = _crew(req.json['helpers']);
+    _event(t, 'team', 'Cambió el equipo', _who(req)!.$2);
+    return MockResponse.json(_detail(t, _who(req)!));
+  }
+
+  MockResponse checklist(MockRequest req) {
+    final bad = _managerOnly(req);
+    if (bad != null) return bad;
+    final t = _task(req);
+    if (t == null) return MockResponse.problem(404, 'La tarea no existe.');
+    if (t['status'] != 'pending') {
+      return MockResponse.problem(422, 'La tarea ya empezó: su checklist no se puede cambiar.');
+    }
+    t['items'] = _points('${t['id']}', req.json['items']);
+    _event(t, 'checklist', 'Se ajustó el checklist', _who(req)!.$2);
+    return MockResponse.json(_detail(t, _who(req)!));
+  }
+
+  MockResponse myPart(MockRequest req) {
+    final who = _who(req);
+    final t = _task(req);
+    final bad = _guard(req, who, t, status: 'in_progress');
+    if (bad != null) return bad;
+    final me = _helper(t!, who!.$1);
+    if (me == null) return MockResponse.problem(403, 'No eres parte del equipo de esta tarea.');
+    final done = req.json['done'] == true;
+    if (done && _ownItems(t, me).any((i) => i['is_done'] != true)) {
+      return MockResponse.problem(422, 'Faltan puntos del checklist por marcar.');
+    }
+    me['done_at'] = done ? _iso() : null;
+    if (done) _event(t, 'part_done', 'Terminó su parte', who.$2);
+    return MockResponse.json(_detail(t, who));
+  }
+
+  MockResponse templates(MockRequest req) =>
+      _managerOnly(req) ?? MockResponse.json({'items': _templates.values.toList()});
+
+  MockResponse saveTemplate(MockRequest req) => _saveIn(_templates, 'tpl', req, {'times_used': 0});
+
+  MockResponse checklists(MockRequest req) =>
+      _managerOnly(req) ?? MockResponse.json({'items': _checklists.values.toList()});
+
+  MockResponse saveChecklist(MockRequest req) =>
+      _saveIn(_checklists, 'cl', req, {'is_default': false, 'properties_count': 0});
+
+  MockResponse _saveIn(
+    Map<String, Map<String, dynamic>> store,
+    String prefix,
+    MockRequest req,
+    Map<String, Object> defaults,
+  ) {
+    final bad = _managerOnly(req);
+    if (bad != null) return bad;
+    final id = req.pathParams['id'] ?? '$prefix-${++_created}';
+    final name = '${req.json['name']}'.toLowerCase();
+    if (store.values.any((t) => t['id'] != id && '${t['name']}'.toLowerCase() == name)) {
+      return MockResponse.problem(422, 'Ya hay una plantilla con ese nombre.');
+    }
+    store[id] = {...defaults, ...?store[id], ...req.json, 'id': id};
+    return MockResponse.json(store[id]!, status: req.pathParams['id'] == null ? 201 : 200);
+  }
+
+  MockResponse deleteTemplate(MockRequest req) {
+    final bad = _managerOnly(req);
+    if (bad != null) return bad;
+    _templates.remove(req.pathParams['id']);
+    return MockResponse.noContent();
   }
 
   MockResponse accessInfo(MockRequest req) {
@@ -443,22 +698,24 @@ class _MockTasksApi {
             'item_name': _item_(e.key)!.$3,
             'category': _item_(e.key)!.$4,
             'returnable': _returnable(_item_(e.key)!.$4),
+            'washable': _item_(e.key)!.$4 == 'linens',
             'unit': _item_(e.key)!.$5,
             'qty': e.value,
             'since': _custodySince[who.$1] ?? _iso(),
           },
       ],
       'items': [
-        for (final c in _catalog)
+        for (final c in _items)
           {
             'id': c.$1,
             'sku': c.$2,
             'name': c.$3,
             'category': c.$4,
             'unit': c.$5,
-            'min': 10,
+            'min': _mins[c.$1] ?? 10,
             'total': _stock[c.$1],
             'returnable': _returnable(c.$4),
+            'washable': c.$4 == 'linens',
             'is_active': true,
           },
       ],
@@ -466,7 +723,7 @@ class _MockTasksApi {
         {'id': 'wh-central', 'name': 'Bodega central', 'property_id': null, 'property_code': null, 'is_active': true},
       ],
       'stock': [
-        for (final c in _catalog) {'item_id': c.$1, 'warehouse_id': 'wh-central', 'qty': _stock[c.$1]},
+        for (final c in _items) {'item_id': c.$1, 'warehouse_id': 'wh-central', 'qty': _stock[c.$1]},
       ],
       'requests': _requests[who.$1] ?? const [],
     };
@@ -557,10 +814,13 @@ class _MockTasksApi {
             'unit': _item_(e.key)!.$5,
             'category': _item_(e.key)!.$4,
             'returnable': _returnable(_item_(e.key)!.$4),
+            'washable': _item_(e.key)!.$4 == 'linens',
             'quantity': e.value,
           },
       ],
-      'can_execute': t['assignee_id'] == who.$1,
+      'can_execute': t['assignee_id'] == who.$1 || _helper(t, who.$1) != null,
+      'can_close': t['assignee_id'] == who.$1,
+      'my_helper_id': _helper(t, who.$1) == null ? null : who.$1,
       'can_manage': _manager(who),
     };
   }
@@ -586,8 +846,8 @@ class _MockTasksApi {
 
   String _iso() => _now().toUtc().toIso8601String();
 
-  static (String, String, String, String, String, double)? _item_(String id) =>
-      _catalog.where((c) => c.$1 == id).firstOrNull;
+  _CatalogItem? _item_(String id) =>
+      _items.where((c) => c.$1 == id).firstOrNull;
 
   static bool _returnable(String category) => category == 'linens' || category == 'keys';
 }
@@ -612,7 +872,7 @@ List<Map<String, dynamic>> mockAgenda(
 
   return [
     for (var i = 0; i < count; i++)
-      _task(
+      _buildTask(
         id: 'task-$userId-$iso-$i',
         number: 100 + (seed * 7 + i) % 900,
         iso: iso,
@@ -632,7 +892,7 @@ List<Map<String, dynamic>> mockAgenda(
   ];
 }
 
-Map<String, dynamic> _task({
+Map<String, dynamic> _buildTask({
   required String id,
   required int number,
   required String iso,
@@ -706,6 +966,8 @@ Map<String, dynamic> _task({
     'id': id,
     'number': number,
     'type': type,
+    'title': null,
+    'helpers': <Map<String, dynamic>>[],
     'status': status,
     'priority': type == 'checkout_cleaning' ? 'high' : 'normal',
     'property_id': 'prop-${property.$1.toLowerCase()}',

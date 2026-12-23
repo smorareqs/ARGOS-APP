@@ -86,6 +86,7 @@ class RouterNotifier extends ChangeNotifier {
             path.startsWith('/profile/') ||
             path.startsWith('/tasks/') ||
             path == '/inventory' ||
+            path.startsWith('/inventory/') ||
             path == '/notifications' ||
             path == '/alerts' ||
             path == '/tickets' ||
