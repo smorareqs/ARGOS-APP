@@ -6,8 +6,9 @@ Cada tema tiene su sección. Quien haga otro tema de esta fase agrega la suya aq
 
 ### Reglas
 
-* `tasks.assigned_to` es el **encargado general**. Nómina, métricas y custodia siguen contando la
-  tarea solo para esa persona.
+* `tasks.assigned_to` es el **encargado general**: responde por la custodia y cierra la tarea.
+* La limpieza en equipo **cuenta para todos** en las métricas (decisión de Chris, 2026-12-23). La nómina
+  no cambia: el personal está en planilla, no se paga por limpieza.
 * Los **subempleados** están en `task_helpers`, cada uno con sus áreas (`areas`, vacío = ayuda en todo).
 * Un área con el mismo nombre que una sección del checklist (sin distinguir mayúsculas) deja esa
   sección a cargo del subempleado. Lo que nadie tiene le toca al encargado.
@@ -97,3 +98,18 @@ la app vuelve a leer `/auth/me`. La web lo toma al recargar.
 ### 5. Publicar
 
 Migración `shared/0008_role_overrides_sound`; `argos migrate up` además sincroniza los roles.
+
+### Tiempo de cada integrante (migración `0020_task_work_times`)
+
+* `task_work` guarda un tramo por cada vez que alguien trabaja. Empieza al iniciar la tarea, al tocar
+  "Empezar mi parte" o al marcar el primer punto; termina con "Terminé mi parte" o al cerrar la tarea.
+* A quien olvidó avisar que terminó se le cuenta hasta el último punto que marcó.
+* **Devolver un área**: `POST /tasks/{id}/return` acepta `areas[]`. Solo se le suma tiempo a quien tenía
+  el área; si nadie la tenía, a quien marcó sus puntos, y si no, al encargado. Sin áreas vuelve a todos.
+* Las acciones aceptan `at` (la hora del teléfono), para medir bien lo hecho sin conexión (hasta 24 h).
+* Pausas del marcaje (desayuno y almuerzo): `tasks.PauseWork` al empezar y `tasks.ResumeWork` al volver.
+* `TaskDetail` suma `work[]` (un subempleado solo ve el suyo) y `viewer_id`; `TaskRead`, `returned_areas`
+  y `returned_to`.
+* Métricas: el promedio de cada persona es su propio tiempo; se suman `team_cleanings`,
+  `rework_minutes` y `areas[]`. Los totales cuentan cada limpieza una sola vez: usar `totals`, no sumar
+  personas. Las limpiezas anteriores siguen midiéndose de inicio a fin para el encargado.

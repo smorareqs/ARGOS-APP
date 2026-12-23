@@ -498,6 +498,14 @@ class _MockHr {
       'returned': p.$5 < 0.7 ? 1 : 0,
       'checklist_compliance': (90 + 9.5 * p.$5 * 10).round() / 10,
       'tickets_reported': p.$4 == 'maintenance' ? 3 : (p.$5 * 2).round(),
+      'team_cleanings': p.$4 == 'maintenance' ? 0 : cleanings ~/ 2,
+      'rework_minutes': p.$5 < 0.7 ? 12 : 0,
+      'areas': [
+        if (p.$4 != 'maintenance' && cleanings > 3) ...[
+          {'area': 'Baño', 'cleanings': cleanings ~/ 3, 'avg_minutes': (34 - 9 * p.$5).round()},
+          {'area': 'Cocina', 'cleanings': max(1, cleanings ~/ 5), 'avg_minutes': (41 - 11 * p.$5).round()},
+        ],
+      ],
     };
   }
 

@@ -281,6 +281,7 @@ class _MockTasksApi {
     t['started_at'] ??= _iso();
     t['late'] = false;
     _event(t, 'started', 'Iniciada', who!.$2);
+    _startWork(t, who);
     return MockResponse.json(_detail(t, who));
   }
 
@@ -299,6 +300,7 @@ class _MockTasksApi {
         return MockResponse.problem(403, 'Ese punto es del área de otra persona.');
       }
     }
+    if (me?['done_at'] == null) _startWork(t, who);
     final body = req.json;
     if (body['is_done'] is bool) {
       item['is_done'] = body['is_done'];
@@ -403,6 +405,7 @@ class _MockTasksApi {
         custody.remove(e.key);
       }
     }
+    _stopWork(t);
     t['status'] = 'done';
     t['finished_at'] = _iso();
     t['late'] = false;
@@ -433,7 +436,25 @@ class _MockTasksApi {
     } else {
       t['status'] = 'returned';
       t['finished_at'] = null;
-      _event(t, 'returned', 'Devuelta para corregir', who.$2, note);
+      final areas = [for (final a in (req.json['areas'] as List? ?? const [])) '$a'];
+      final crew = (t['helpers'] as List? ?? const []).cast<Map<String, dynamic>>();
+      final charged = <Object?>{};
+      for (final a in areas) {
+        final own = crew.where((h) => (h['areas'] as List).any((x) => '$x'.toLowerCase() == a.toLowerCase()));
+        charged.addAll(own.isEmpty ? [t['assignee_id']] : own.map((h) => h['user_id']));
+      }
+      t['returned_areas'] = areas;
+      t['returned_to'] = charged.toList();
+      for (final h in crew) {
+        if (charged.isEmpty || charged.contains(h['user_id'])) h['done_at'] = null;
+      }
+      _event(
+        t,
+        'returned',
+        areas.isEmpty ? 'Devuelta para corregir' : 'Devuelta para corregir: ${areas.join(', ')}',
+        who.$2,
+        note,
+      );
     }
     return MockResponse.json(_read(t));
   }
@@ -514,6 +535,38 @@ class _MockTasksApi {
       for (final i in (t['items'] as List).cast<Map<String, dynamic>>())
         if (areas.contains('${i['section']}'.toLowerCase())) i,
     ];
+  }
+
+  /// Tiempo por persona, como el servidor.
+  void _startWork(Map<String, dynamic> t, (String, String, String) who) {
+    final turn = t['returned_to'] as List? ?? const [];
+    if (turn.isNotEmpty && !turn.contains(who.$1)) return;
+    final work = (t['work'] ??= <Map<String, dynamic>>[]) as List;
+    var mine = work.cast<Map<String, dynamic>>().where((w) => w['user_id'] == who.$1).firstOrNull;
+    if (mine == null) {
+      mine = {
+        'user_id': who.$1,
+        'name': who.$2,
+        'areas': _helper(t, who.$1)?['areas'] ?? const <String>[],
+        'seconds': 0,
+        'rework_seconds': 0,
+        'started_at': _iso(),
+      };
+      work.add(mine);
+    }
+    mine['running_since'] ??= _iso();
+  }
+
+  void _stopWork(Map<String, dynamic> t, [String? userId]) {
+    for (final w in (t['work'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+      if (w['running_since'] == null || (userId != null && w['user_id'] != userId)) continue;
+      final spent = _now().difference(DateTime.parse('${w['running_since']}')).inSeconds;
+      w['seconds'] = (w['seconds'] as int) + spent;
+      if ((t['timeline'] as List).any((e) => (e as Map)['type'] == 'returned')) {
+        w['rework_seconds'] = (w['rework_seconds'] as int) + spent;
+      }
+      w['running_since'] = null;
+    }
   }
 
   MockResponse? _managerOnly(MockRequest req) {
@@ -618,13 +671,16 @@ class _MockTasksApi {
     final bad = _guard(req, who, t, status: 'in_progress');
     if (bad != null) return bad;
     final me = _helper(t!, who!.$1);
-    if (me == null) return MockResponse.problem(403, 'No eres parte del equipo de esta tarea.');
+    if (me == null && t['assignee_id'] != who.$1) {
+      return MockResponse.problem(403, 'No eres parte del equipo de esta tarea.');
+    }
     final done = req.json['done'] == true;
-    if (done && _ownItems(t, me).any((i) => i['is_done'] != true)) {
+    if (me != null && done && _ownItems(t, me).any((i) => i['is_done'] != true)) {
       return MockResponse.problem(422, 'Faltan puntos del checklist por marcar.');
     }
-    me['done_at'] = done ? _iso() : null;
-    if (done) _event(t, 'part_done', 'Terminó su parte', who.$2);
+    done ? _stopWork(t, who.$1) : _startWork(t, who);
+    me?['done_at'] = done ? _iso() : null;
+    if (me != null && done) _event(t, 'part_done', 'Terminó su parte', who.$2);
     return MockResponse.json(_detail(t, who));
   }
 
@@ -822,6 +878,13 @@ class _MockTasksApi {
       'can_close': t['assignee_id'] == who.$1,
       'my_helper_id': _helper(t, who.$1) == null ? null : who.$1,
       'can_manage': _manager(who),
+      'viewer_id': who.$1,
+      'work': [
+        for (final w in (t['work'] as List? ?? const []).cast<Map<String, dynamic>>())
+          if (_manager(who) || t['assignee_id'] == who.$1 || w['user_id'] == who.$1) {...w},
+      ],
+      'returned_areas': t['returned_areas'] ?? const <String>[],
+      'returned_to': t['returned_to'] ?? const <String>[],
     };
   }
 

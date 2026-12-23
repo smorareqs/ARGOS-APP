@@ -1076,3 +1076,8 @@ Para B:
 * [B] Web: pestaña Avisos, tolerancia de llegadas tarde, permisos de los roles del sistema editables y cada
   pestaña según su permiso.
 * [B] Migración `shared/0008_role_overrides_sound` (la carpeta es de A; se avisó en reparto.md).
+
+* [B] **Tiempo de cada integrante** (`fase08.md`, migración `0020_task_work_times`). La limpieza en equipo
+  cuenta para todos, cada quien con su propio tiempo. El supervisor puede devolver solo un área y la
+  corrección se le suma solo a quien la hizo. Se ve en el detalle de la tarea, en Mis métricas y en
+  Métricas del equipo. La web muestra los minutos corrigiendo en su tablero.

@@ -224,7 +224,8 @@ class TasksRepository {
     waitUploads: true,
   );
 
-  /// "Terminé mi parte" del subempleado; espera a que suban sus fotos.
+  /// Empieza o termina la parte de quien consulta: con eso se mide su tiempo.
+  /// Terminarla espera a que suban sus fotos.
   Future<TaskDetail> setMyPart(TaskDetail task, {required bool done}) => _act(
     task,
     'POST',
@@ -236,8 +237,8 @@ class TasksRepository {
 
   // ── Supervisor (en línea) ─────────────────────────────
 
-  Future<TaskDetail> decide(TaskDetail task, {required bool approve, String? note}) async {
-    await _remote.decide(task.id, approve: approve, note: note);
+  Future<TaskDetail> decide(TaskDetail task, {required bool approve, String? note, List<String> areas = const []}) async {
+    await _remote.decide(task.id, approve: approve, note: note, areas: areas);
     final fresh = await detail(task.id);
     _emit(task.id);
     return fresh.task;
@@ -303,6 +304,8 @@ class TasksRepository {
 
   // ── Interno ──────────────────────────────────────────
 
+  static String action(String path) => path.split('/').elementAtOrNull(3) ?? '';
+
   Future<TaskDetail> _act(
     TaskDetail task,
     String method,
@@ -311,6 +314,8 @@ class TasksRepository {
     required String label,
     bool waitUploads = false,
   }) async {
+    // La hora del teléfono: sin conexión, el servidor la recibe después.
+    if (action(path) != 'consumptions') body = {...body, 'at': _now().toUtc().toIso8601String()};
     final json = applyLocal(task.raw, method, path, body, _now());
     await _save(_detailKey(task.id), json);
     await _outbox.enqueue(
@@ -375,7 +380,7 @@ Map<String, dynamic> applyLocal(
 ) {
   final json = jsonDecode(jsonEncode(source)) as Map<String, dynamic>;
   final data = body is Map ? Map<String, dynamic>.from(body) : const <String, dynamic>{};
-  final at = now.toUtc().toIso8601String();
+  final at = data['at'] as String? ?? now.toUtc().toIso8601String();
   final timeline = [...(json['timeline'] as List? ?? const [])];
   void event(String type, String text, [String? detail]) => timeline.add({
     'at': at,
@@ -394,6 +399,45 @@ Map<String, dynamic> applyLocal(
   ];
   double qty(Map<String, dynamic> m) => ((m['quantity'] ?? m['qty']) as num?)?.toDouble() ?? 0;
 
+  // Tiempo por persona, con las mismas reglas del servidor.
+  final work = [
+    for (final w in (json['work'] as List? ?? const []).whereType<Map>()) Map<String, dynamic>.from(w),
+  ];
+  final viewer = json['viewer_id'];
+  final helpers = (json['helpers'] as List? ?? const []).whereType<Map>();
+  final myHelper = helpers.where((h) => h['user_id'] == viewer).firstOrNull;
+  void stopWork([Object? user]) {
+    for (final w in work) {
+      if (w['running_since'] == null || (user != null && w['user_id'] != user)) continue;
+      final from = DateTime.parse('${w['running_since']}');
+      final spent = DateTime.parse(at).difference(from).inSeconds;
+      w['seconds'] = ((w['seconds'] as num?) ?? 0) + (spent < 0 ? 0 : spent);
+      if (w['rework_running'] == true) {
+        w['rework_seconds'] = ((w['rework_seconds'] as num?) ?? 0) + (spent < 0 ? 0 : spent);
+      }
+      w['running_since'] = null;
+    }
+  }
+
+  void startWork() {
+    final turn = json['returned_to'] as List? ?? const [];
+    final member = json['assignee_id'] == null || json['assignee_id'] == viewer || myHelper != null;
+    if (viewer == null || !member || (turn.isNotEmpty && !turn.contains(viewer))) return;
+    var mine = work.where((w) => w['user_id'] == viewer).firstOrNull;
+    if (mine == null) {
+      mine = {
+        'user_id': viewer,
+        'name': myHelper?['name'] ?? json['assignee_name'] ?? 'Tú',
+        'areas': myHelper?['areas'] ?? const <String>[],
+        'seconds': 0,
+        'rework_seconds': 0,
+      };
+      work.add(mine);
+    }
+    mine['running_since'] ??= at;
+    mine['rework_running'] = timeline.any((e) => e is Map && e['type'] == 'returned');
+  }
+
   final segments = path.split('/').where((s) => s.isNotEmpty).toList();
   final action = segments.length >= 3 ? segments[2] : '';
 
@@ -403,7 +447,9 @@ Map<String, dynamic> applyLocal(
       json['started_at'] ??= at;
       json['late'] = false;
       event('started', 'Iniciada');
+      startWork();
     case ('PATCH', 'checklist') when segments.length >= 4:
+      if (myHelper?['done_at'] == null) startWork();
       for (final item in items) {
         if ('${item['id']}' != segments[3]) continue;
         if (data['is_done'] is bool) {
@@ -446,10 +492,12 @@ Map<String, dynamic> applyLocal(
         for (final h in (json['helpers'] as List? ?? const []).whereType<Map>())
           {...h, if (h['user_id'] == json['my_helper_id']) 'done_at': done ? at : null},
       ];
-      if (done) event('part_done', 'Terminó su parte');
+      done ? stopWork(viewer) : startWork();
+      if (done && myHelper != null) event('part_done', 'Terminó su parte');
     case ('POST', 'complete'):
       json['status'] = 'done';
       json['finished_at'] = at;
+      stopWork();
       json['late'] = false;
       if (data['notes'] != null) json['completion_notes'] = data['notes'];
       final missing = <String>[];
@@ -468,6 +516,7 @@ Map<String, dynamic> applyLocal(
   }
 
   json['items'] = items;
+  json['work'] = work;
   json['custody'] = custody;
   json['timeline'] = timeline;
   // Avance por sección, como lo arma el servidor.

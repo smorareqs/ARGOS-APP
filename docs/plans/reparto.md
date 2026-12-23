@@ -172,6 +172,7 @@ Detalle y contratos en [fase07.md](fase07.md).
 | tenant | `0013_roster_plan` | A | 7 |
 | tenant | `0014_evaluations` | A | 7 |
 | tenant | `0016_task_teams` | B | 8 |
+| tenant | `0020_task_work_times` | B | 8 |
 | tenant | `0018_attendance_justifications` | B | 7 |
 | tenant | `0021_attendance_breaks` (después de la 0019 de permisos y la 0020 de tareas) | B | 8 |
 | shared | `0008_role_overrides_sound` (de B, a petición de Chris; toca `roles` y `memberships`) | B | 8 |

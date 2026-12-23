@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/tasks/models/task_detail.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
+import 'package:argos_app/features/tasks/models/task_work.dart';
 import 'package:argos_app/features/tasks/presentation/providers/task_detail_controller.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/consumption_sheet.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/task_photos.dart';
@@ -103,12 +104,15 @@ class _ExecutionState extends ConsumerState<_Execution> {
 
   TaskDetailController get _ctl => ref.read(taskDetailControllerProvider(task.id).notifier);
 
+  /// Mi tiempo en la tarea; si no es de mi equipo, desde que se inició.
   String _elapsed() {
+    final mine = task.myWork;
+    if (mine != null) return workLabel(mine.total(DateTime.now()));
+    if (task.summary.helpers.isNotEmpty && (task.me != null || task.isTeamLead)) return '0 min';
     final started = task.summary.startedAt;
     if (started == null) return '0 min';
     final d = DateTime.now().difference(started);
-    if (d.inMinutes < 60) return '${d.inMinutes.clamp(0, 59)} min';
-    return '${d.inHours} h ${(d.inMinutes % 60).toString().padLeft(2, '0')} min';
+    return workLabel(d.isNegative ? Duration.zero : d);
   }
 
   Future<void> _toggle(ChecklistItem item, bool value) async {
@@ -135,17 +139,19 @@ class _ExecutionState extends ConsumerState<_Execution> {
     if (!item.isDone && !stillMissing) await _toggle(item, true);
   }
 
-  /// Subempleado: avisa al encargado que su parte está lista (o la reabre).
+  /// Empieza o termina mi parte: con eso se mide mi tiempo. Al subempleado,
+  /// además, le avisa al encargado que su parte está lista.
   Future<void> _myPart(bool done) async {
-    final me = task.me!;
-    final own = task.sectionsFor(me);
+    final me = task.me;
+    final own = me == null ? const <String>{} : task.sectionsFor(me);
     if (done && task.items.any((i) => own.contains(i.section) && !i.isDone)) {
       showToast(context, 'Te faltan puntos por marcar en ${own.join(', ')}.');
       return;
     }
     try {
       await _ctl.setMyPart(done);
-      if (mounted && done) showToast(context, 'Listo. Le avisamos al encargado.');
+      if (!mounted || !done) return;
+      showToast(context, me == null ? 'Tu tiempo quedó detenido.' : 'Listo. Le avisamos al encargado.');
     } catch (e) {
       if (mounted) showToast(context, errorMessage(e));
     }
@@ -181,6 +187,11 @@ class _ExecutionState extends ConsumerState<_Execution> {
               title: s.property.name,
               overline: '${s.property.code} · ${s.label}',
               elapsed: _elapsed(),
+              elapsedLabel: task.myWork == null && !s.helpers.isNotEmpty
+                  ? 'En curso'
+                  : task.myWork?.running ?? false
+                  ? 'Mi tiempo'
+                  : 'Mi tiempo · detenido',
               done: done,
               total: total,
               onBack: () => context.pop(),
@@ -189,6 +200,26 @@ class _ExecutionState extends ConsumerState<_Execution> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
+                  if (task.returnedAreas.isNotEmpty) ...[
+                    _Notice(
+                      icon: CustomIcons.retry,
+                      text: task.isMyTurn
+                          ? 'Te toca corregir: ${task.returnedAreas.join(', ')}. Este tiempo se suma al tuyo.'
+                          : 'Devolvieron ${task.returnedAreas.join(', ')}. Le toca a ${task.returnedNames.join(', ')}; a ti no te suma tiempo.',
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (task.isTeamLead && task.isMyTurn) ...[
+                    _Notice(
+                      icon: CustomIcons.time,
+                      text: task.myWork?.running ?? false
+                          ? 'Tu tiempo está corriendo. Si ya terminaste lo tuyo, detenlo mientras esperas al equipo.'
+                          : 'Tu tiempo está detenido.',
+                      action: task.myWork?.running ?? false ? 'Terminé lo mío' : 'Seguir',
+                      onAction: () => _myPart(task.myWork?.running ?? false),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
                   for (final (name, items) in sections) ...[
                     _SectionTitle(
                       name: name,
@@ -232,9 +263,17 @@ class _ExecutionState extends ConsumerState<_Execution> {
                   : null,
               onClose: task.canClose || me == null
                   ? () => context.push('/tasks/${task.id}/close')
-                  : () => _myPart(me.doneAt == null),
+                  : !task.isMyTurn
+                  ? null
+                  : () => _myPart(me.doneAt == null && (task.myWork?.running ?? false)),
               closeLabel: !task.canClose && me != null
-                  ? (me.doneAt == null ? 'Terminé mi parte' : 'Reabrir mi parte')
+                  ? (!task.isMyTurn
+                        ? 'Tu parte está lista'
+                        : me.doneAt != null
+                        ? 'Reabrir mi parte'
+                        : task.myWork?.running ?? false
+                        ? 'Terminé mi parte'
+                        : 'Empezar mi parte')
                   : s.title != null
                   ? 'Cerrar tarea'
                   : s.type.isCleaning
@@ -253,6 +292,7 @@ class _Header extends StatelessWidget {
     required this.title,
     required this.overline,
     required this.elapsed,
+    required this.elapsedLabel,
     required this.done,
     required this.total,
     required this.onBack,
@@ -261,6 +301,7 @@ class _Header extends StatelessWidget {
   final String title;
   final String overline;
   final String elapsed;
+  final String elapsedLabel;
   final int done;
   final int total;
   final VoidCallback onBack;
@@ -306,7 +347,7 @@ class _Header extends StatelessWidget {
             padding: const EdgeInsets.only(left: 12),
             child: Row(
               children: [
-                SummaryChip(value: elapsed, label: 'En curso'),
+                SummaryChip(value: elapsed, label: elapsedLabel),
                 const SizedBox(width: 10),
                 SummaryChip(
                   value: '$done/$total',
@@ -328,6 +369,33 @@ class _Header extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Aviso sobre el checklist, con una acción opcional.
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text, this.action, this.onAction});
+
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+    decoration: BoxDecoration(color: CustomColors.warningSoft, borderRadius: BorderRadius.circular(14)),
+    child: Row(
+      children: [
+        Icon(icon, size: 20, color: CustomColors.warning),
+        const SizedBox(width: 12),
+        Expanded(child: Text(text, style: CustomTypography.bodySmall.copyWith(color: CustomColors.textBody))),
+        if (action != null) ...[
+          const SizedBox(width: 10),
+          TertiaryButton(label: action!, isExpanded: false, onPressed: onAction),
+        ],
+      ],
+    ),
+  );
 }
 
 class _SectionTitle extends StatelessWidget {
@@ -471,7 +539,7 @@ class _ItemRow extends ConsumerWidget {
 class _Footer extends StatelessWidget {
   const _Footer({required this.onClose, required this.closeLabel, this.onSupplies});
 
-  final VoidCallback onClose;
+  final VoidCallback? onClose;
   final String closeLabel;
   final VoidCallback? onSupplies;
 
