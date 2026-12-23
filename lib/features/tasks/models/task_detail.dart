@@ -1,4 +1,5 @@
 import 'package:argos_app/features/tasks/models/task_summary.dart';
+import 'package:argos_app/features/tasks/models/task_team.dart';
 
 /// Tipo de foto de un punto del checklist (regla de archivos `tasks/*`).
 enum PhotoKind {
@@ -37,6 +38,7 @@ class ChecklistItem {
     required this.requiresBeforeAfter,
     required this.isDone,
     this.notes,
+    this.doneByName,
     this.photos = const [],
   });
 
@@ -49,6 +51,7 @@ class ChecklistItem {
     requiresBeforeAfter: json['requires_before_after'] as bool? ?? false,
     isDone: json['is_done'] as bool? ?? false,
     notes: json['notes'] as String?,
+    doneByName: json['done_by_name'] as String?,
     photos: [
       for (final p in (json['photos'] as List? ?? const []).whereType<Map>())
         TaskPhotoRef(
@@ -66,6 +69,9 @@ class ChecklistItem {
   final bool requiresBeforeAfter;
   final bool isDone;
   final String? notes;
+
+  /// Quién lo marcó (en tareas en equipo).
+  final String? doneByName;
   final List<TaskPhotoRef> photos;
 
   bool get needsPhotos => requiresPhoto || requiresBeforeAfter;
@@ -79,6 +85,7 @@ class ChecklistItem {
     requiresBeforeAfter: requiresBeforeAfter,
     isDone: isDone ?? this.isDone,
     notes: notes ?? this.notes,
+    doneByName: doneByName,
     photos: photos,
   );
 
@@ -135,8 +142,10 @@ class TaskDetail {
     required this.custody,
     required this.canExecute,
     required this.canManage,
+    bool? canClose,
+    this.myHelperId,
     this.raw = const {},
-  });
+  }) : canClose = canClose ?? canExecute;
 
   factory TaskDetail.fromJson(Map<String, dynamic> json) => TaskDetail(
     summary: TaskSummary.fromJson(json),
@@ -150,6 +159,8 @@ class TaskDetail {
     ],
     canExecute: json['can_execute'] as bool? ?? false,
     canManage: json['can_manage'] as bool? ?? false,
+    canClose: json['can_close'] as bool?,
+    myHelperId: json['my_helper_id'] as String?,
     raw: json,
   );
 
@@ -158,6 +169,41 @@ class TaskDetail {
   final List<CustodyLine> custody;
   final bool canExecute;
   final bool canManage;
+
+  /// Puede cerrarla: el encargado (o quien asigna).
+  final bool canClose;
+
+  /// Id de quien consulta si es subempleado de la tarea.
+  final String? myHelperId;
+
+  /// Quien consulta, si es subempleado.
+  TaskHelper? get me => summary.helpers.where((h) => h.userId == myHelperId).firstOrNull;
+
+  /// Secciones del checklist a cargo de un subempleado.
+  Set<String> sectionsFor(TaskHelper h) => {
+    for (final i in items)
+      if (h.covers(i.section)) i.section,
+  };
+
+  /// Quien consulta puede marcar los puntos de la sección: un subempleado con
+  /// áreas del checklist solo marca las suyas (igual que el servidor).
+  bool canTouch(String section) {
+    final me = this.me;
+    if (me == null || canClose) return true;
+    final own = sectionsFor(me);
+    return own.isEmpty || own.contains(section);
+  }
+
+  /// Quién está a cargo de la sección. En una tarea en equipo, lo que no se
+  /// repartió le toca al encargado.
+  List<String> ownersOf(String section) {
+    final owners = [
+      for (final h in summary.helpers)
+        if (h.covers(section)) h.name,
+    ];
+    if (owners.isEmpty && summary.helpers.isNotEmpty) return [?summary.assigneeName];
+    return owners;
+  }
 
   /// JSON original (se guarda en la caché y se actualiza sin conexión).
   final Map<String, dynamic> raw;

@@ -85,8 +85,11 @@ class _ExecutionState extends ConsumerState<_Execution> {
     _tick = Timer.periodic(const Duration(seconds: 30), (_) {
       if (mounted) setState(() {});
     });
-    // Al abrir, solo la primera sección con pendientes queda abierta.
-    final firstOpen = task.bySection.where((s) => s.$2.any((i) => !i.isDone)).firstOrNull?.$1;
+    // Al abrir, solo la primera sección propia con pendientes queda abierta.
+    final firstOpen = task.bySection
+        .where((s) => task.canTouch(s.$1) && s.$2.any((i) => !i.isDone))
+        .firstOrNull
+        ?.$1;
     for (final (name, _) in task.bySection) {
       if (firstOpen != null && name != firstOpen) _collapsed.add(name);
     }
@@ -132,6 +135,22 @@ class _ExecutionState extends ConsumerState<_Execution> {
     if (!item.isDone && !stillMissing) await _toggle(item, true);
   }
 
+  /// Subempleado: avisa al encargado que su parte está lista (o la reabre).
+  Future<void> _myPart(bool done) async {
+    final me = task.me!;
+    final own = task.sectionsFor(me);
+    if (done && task.items.any((i) => own.contains(i.section) && !i.isDone)) {
+      showToast(context, 'Te faltan puntos por marcar en ${own.join(', ')}.');
+      return;
+    }
+    try {
+      await _ctl.setMyPart(done);
+      if (mounted && done) showToast(context, 'Listo. Le avisamos al encargado.');
+    } catch (e) {
+      if (mounted) showToast(context, errorMessage(e));
+    }
+  }
+
   Future<void> _notes(ChecklistItem item) async {
     final text = await showArgosSheet<String>(
       context,
@@ -146,6 +165,12 @@ class _ExecutionState extends ConsumerState<_Execution> {
     final s = task.summary;
     final total = task.items.length;
     final done = task.doneCount;
+    final me = task.me;
+    // Las áreas propias primero.
+    final sections = [
+      ...task.bySection.where((s) => task.canTouch(s.$1)),
+      ...task.bySection.where((s) => !task.canTouch(s.$1)),
+    ];
     return ArgosScaffold(
       padded: false,
       body: SafeArea(
@@ -154,7 +179,7 @@ class _ExecutionState extends ConsumerState<_Execution> {
           children: [
             _Header(
               title: s.property.name,
-              overline: '${s.property.code} · ${s.type.label}',
+              overline: '${s.property.code} · ${s.label}',
               elapsed: _elapsed(),
               done: done,
               total: total,
@@ -164,16 +189,18 @@ class _ExecutionState extends ConsumerState<_Execution> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
                 children: [
-                  for (final (name, items) in task.bySection) ...[
+                  for (final (name, items) in sections) ...[
                     _SectionTitle(
                       name: name,
                       done: items.where((i) => i.isDone).length,
                       total: items.length,
+                      owners: task.ownersOf(name),
                       collapsed: _collapsed.contains(name),
                       onTap: () => setState(
                         () => _collapsed.contains(name) ? _collapsed.remove(name) : _collapsed.add(name),
                       ),
                       onLongPress: () async {
+                        if (!task.canTouch(name)) return;
                         final allDone = items.every((i) => i.isDone);
                         final blocked = !allDone && items.any((i) => i.needsPhotos && !i.isDone);
                         if (blocked) {
@@ -188,6 +215,8 @@ class _ExecutionState extends ConsumerState<_Execution> {
                       for (final item in items)
                         _ItemRow(
                           item: item,
+                          mine: task.canTouch(name),
+                          showWho: s.helpers.isNotEmpty,
                           onToggle: (v) => _toggle(item, v),
                           onPhoto: (photos) => _photo(item, photos),
                           onNotes: () => _notes(item),
@@ -201,8 +230,16 @@ class _ExecutionState extends ConsumerState<_Execution> {
               onSupplies: s.type.isCleaning
                   ? () => showConsumptionSheet(context, task)
                   : null,
-              onClose: () => context.push('/tasks/${task.id}/close'),
-              closeLabel: s.type.isCleaning ? 'Cerrar limpieza' : 'Cerrar ${s.type.label.toLowerCase()}',
+              onClose: task.canClose || me == null
+                  ? () => context.push('/tasks/${task.id}/close')
+                  : () => _myPart(me.doneAt == null),
+              closeLabel: !task.canClose && me != null
+                  ? (me.doneAt == null ? 'Terminé mi parte' : 'Reabrir mi parte')
+                  : s.title != null
+                  ? 'Cerrar tarea'
+                  : s.type.isCleaning
+                  ? 'Cerrar limpieza'
+                  : 'Cerrar ${s.type.label.toLowerCase()}',
             ),
           ],
         ),
@@ -299,6 +336,7 @@ class _SectionTitle extends StatelessWidget {
     required this.done,
     required this.total,
     required this.collapsed,
+    this.owners = const [],
     required this.onTap,
     required this.onLongPress,
   });
@@ -307,6 +345,9 @@ class _SectionTitle extends StatelessWidget {
   final int done;
   final int total;
   final bool collapsed;
+
+  /// Subempleados a cargo del área.
+  final List<String> owners;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
 
@@ -342,6 +383,7 @@ class _SectionTitle extends StatelessWidget {
                   ),
                 ],
               ),
+              if (owners.isNotEmpty) Text(owners.join(', '), style: CustomTypography.bodySmall),
               const SizedBox(height: 8),
               ProgressBar(
                 value: total == 0 ? 0 : done / total,
@@ -359,12 +401,20 @@ class _SectionTitle extends StatelessWidget {
 class _ItemRow extends ConsumerWidget {
   const _ItemRow({
     required this.item,
+    this.mine = true,
+    this.showWho = false,
     required this.onToggle,
     required this.onPhoto,
     required this.onNotes,
   });
 
   final ChecklistItem item;
+
+  /// El punto es del área de quien consulta (si no, solo lo ve).
+  final bool mine;
+
+  /// Muestra quién lo marcó (tareas en equipo).
+  final bool showWho;
   final ValueChanged<bool> onToggle;
   final ValueChanged<List<ItemPhoto>> onPhoto;
   final VoidCallback onNotes;
@@ -379,12 +429,13 @@ class _ItemRow extends ConsumerWidget {
         missing == 0
             ? 'Antes y después listos'
             : 'Falta foto ${nextKind(item, photos).label.toLowerCase()}',
+      if (showWho && item.isDone && item.doneByName != null) 'Lo marcó ${item.doneByName}',
       if (item.notes != null && item.notes!.isNotEmpty) 'Nota: ${item.notes}',
     ].join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: GestureDetector(
-        onLongPress: onNotes,
+        onLongPress: mine ? onNotes : null,
         child: Container(
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(14),
@@ -407,8 +458,8 @@ class _ItemRow extends ConsumerWidget {
                   onRetry: p.failed ? () => ref.read(uploadQueueProvider).retry(p.local!.id) : null,
                 ),
             ],
-            onChanged: missing > 0 && !item.isDone ? null : onToggle,
-            onTakePhoto: () => onPhoto(photos),
+            onChanged: !mine || (missing > 0 && !item.isDone) ? null : onToggle,
+            onTakePhoto: mine ? () => onPhoto(photos) : null,
             onOpenPhoto: (i) => showPhotoViewer(context, ref, photos[i]),
           ),
         ),

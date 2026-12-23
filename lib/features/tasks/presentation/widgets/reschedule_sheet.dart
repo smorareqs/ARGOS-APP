@@ -103,7 +103,7 @@ class _RescheduleSheetState extends ConsumerState<_RescheduleSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('QUIÉN', style: CustomTypography.label),
+            Text('ENCARGADO GENERAL', style: CustomTypography.label),
             const SizedBox(height: 8),
             FutureBuilder<List<TaskAssignee>>(
               future: _people,

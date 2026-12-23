@@ -41,6 +41,20 @@ class MorePage extends ConsumerWidget {
             child: Column(
               children: [
                 const ChatEntryTile(),
+                if (session.can('tasks.manage') || session.can('tasks.templates'))
+                  AppListTile(
+                    icon: CustomIcons.activities,
+                    title: 'Plantillas de tareas',
+                    subtitle: 'Las tareas de siempre, ya armadas',
+                    onTap: () => context.push('/task-templates'),
+                  ),
+                if (session.can('properties.manage'))
+                  AppListTile(
+                    icon: CustomIcons.camera,
+                    title: 'Checklists de limpieza',
+                    subtitle: 'Qué se revisa y qué puntos piden foto',
+                    onTap: () => context.push('/checklists'),
+                  ),
                 if (session.permissions.contains('inventory.read'))
                   AppListTile(
                     icon: CustomIcons.equipment,

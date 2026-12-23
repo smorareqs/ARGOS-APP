@@ -6,10 +6,12 @@ import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/tasks/data/repositories/tasks_repository.dart';
 import 'package:argos_app/features/tasks/models/task_detail.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
+import 'package:argos_app/features/tasks/models/task_team.dart';
 import 'package:argos_app/features/tasks/presentation/providers/task_detail_controller.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/agenda_task_card.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/reschedule_sheet.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/task_photos.dart';
+import 'package:argos_app/features/tasks/presentation/widgets/team_editor.dart';
 import 'package:argos_app/features/uploads/presentation/providers/upload_providers.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
@@ -67,7 +69,7 @@ class _Loading extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = preview;
     return DetailScaffold(
-      overline: p == null ? null : '${p.property.code} · ${p.type.label}',
+      overline: p == null ? null : '${p.property.code} · ${p.label}',
       title: p?.property.name ?? 'Cargando…',
       subtitle: p?.windowLabel,
       onBack: () => context.pop(),
@@ -128,7 +130,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
     } else {
       final ok = await showConfirmSheet(
         context,
-        title: 'Validar ${s.type.label.toLowerCase()}',
+        title: 'Validar ${s.label.toLowerCase()}',
         message: '${s.property.name} quedará validada y contará para las métricas de '
             '${s.assigneeName ?? 'quien la hizo'}.',
         confirmLabel: 'Validar',
@@ -172,7 +174,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
 
     final footer = _footer();
     return DetailScaffold(
-      overline: '${s.property.code} · ${s.type.label}${s.number > 0 ? ' · #${s.number}' : ''}',
+      overline: '${s.property.code} · ${s.label}${s.number > 0 ? ' · #${s.number}' : ''}',
       title: s.property.name,
       subtitle: window == null ? dateLabel : '$dateLabel · $window',
       status: StatusBadge(label: statusLabel, variant: statusVariant),
@@ -221,6 +223,23 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
             ),
           ),
         ],
+        if (s.helpers.isNotEmpty || (task.canManage && s.status.isOpen && s.assigneeId != null)) ...[
+          const SizedBox(height: 12),
+          _InfoCard(
+            icon: CustomIcons.team,
+            label: 'Equipo',
+            action: task.canManage && s.status.isOpen
+                ? TertiaryButton(
+                    label: s.helpers.isEmpty ? 'Agregar' : 'Cambiar',
+                    isExpanded: false,
+                    onPressed: () => showTeamSheet(context, task),
+                  )
+                : null,
+            child: s.helpers.isEmpty
+                ? Text('La hace una sola persona. Agrega subempleados con su área.', style: CustomTypography.bodySmall)
+                : _TeamList(task: task),
+          ),
+        ],
         if (isToday && (task.canExecute || task.canManage) && s.status != TaskStatus.cancelled) ...[
           const SizedBox(height: 12),
           _AccessCard(propertyId: s.property.id),
@@ -246,7 +265,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
             child: Text(s.notes!, style: CustomTypography.body),
           ),
         ],
-        if (task.items.isNotEmpty) ...[
+        if (task.items.isNotEmpty || (task.canManage && s.status == TaskStatus.pending)) ...[
           const SizedBox(height: 12),
           _ChecklistPreview(task: task),
         ],
@@ -313,7 +332,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
 
   Widget? _footer() {
     if (task.canExecute) {
-      final verb = s.type.isCleaning ? 'limpieza' : s.type.label.toLowerCase();
+      final verb = s.title != null ? 'tarea' : s.type.isCleaning ? 'limpieza' : s.type.label.toLowerCase();
       switch (s.status) {
         case TaskStatus.pending:
         case TaskStatus.returned:
@@ -417,13 +436,16 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
     'cancelled' => CustomIcons.cancel,
     'consumption' => CustomIcons.equipment,
     'discrepancy' => CustomIcons.incident,
+    'team' => CustomIcons.team,
+    'part_done' => CustomIcons.done,
+    'checklist' => CustomIcons.activities,
     'assigned' || 'rescheduled' => CustomIcons.swap,
     _ => CustomIcons.today,
   };
 
   static TimelineTone _eventTone(String type) => switch (type) {
     'started' => TimelineTone.info,
-    'finished' || 'validated' => TimelineTone.success,
+    'finished' || 'validated' || 'part_done' => TimelineTone.success,
     'returned' || 'late' || 'discrepancy' => TimelineTone.warning,
     _ => TimelineTone.neutral,
   };
@@ -601,6 +623,23 @@ class _ChecklistPreview extends StatelessWidget {
     return _InfoCard(
       icon: CustomIcons.activities,
       label: 'Checklist',
+      action: task.canManage && task.summary.status == TaskStatus.pending
+          ? TertiaryButton(
+              label: 'Ajustar',
+              isExpanded: false,
+              onPressed: () => context.push(
+                '/tasks/${task.id}/checklist',
+                extra: [
+                  for (final i in task.items)
+                    DraftItem(
+                      section: i.section,
+                      text: i.text,
+                      photo: PhotoRule.of(photo: i.requiresPhoto, beforeAfter: i.requiresBeforeAfter),
+                    ),
+                ],
+              ),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -622,7 +661,12 @@ class _ChecklistPreview extends StatelessWidget {
                     color: items.every((i) => i.isDone) ? CustomColors.success : CustomColors.textMuted,
                   ),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(name, style: CustomTypography.bodySmall)),
+                  Expanded(
+                    child: Text(
+                      [name, ...task.ownersOf(name)].join(' · '),
+                      style: CustomTypography.bodySmall,
+                    ),
+                  ),
                   Text(
                     '${items.where((i) => i.isDone).length}/${items.length}',
                     style: CustomTypography.data.copyWith(color: CustomColors.textSecondary),
@@ -632,6 +676,51 @@ class _ChecklistPreview extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// El encargado y cada subempleado con su área y si ya terminó.
+class _TeamList extends StatelessWidget {
+  const _TeamList({required this.task});
+
+  final TaskDetail task;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = task.summary;
+    Widget row(String name, String detail, {bool done = false}) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Avatar(name: name, size: 32),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(name, style: CustomTypography.body),
+                Text(detail, style: CustomTypography.bodySmall),
+              ],
+            ),
+          ),
+          if (done) const Icon(CustomIcons.check, size: 20, color: CustomColors.success),
+        ],
+      ),
+    );
+    return Column(
+      children: [
+        row(s.assigneeName ?? 'Sin asignar', 'Encargado general'),
+        for (final h in s.helpers)
+          row(
+            h.userId == task.myHelperId ? '${h.name} (tú)' : h.name,
+            [
+              h.areas.isEmpty ? 'Toda la tarea' : h.areas.join(', '),
+              if (h.doneAt != null) 'terminó a las ${hhmm(h.doneAt!)}',
+            ].join(' · '),
+            done: h.doneAt != null,
+          ),
+      ],
     );
   }
 }

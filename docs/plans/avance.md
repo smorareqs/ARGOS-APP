@@ -1000,3 +1000,8 @@ Para B:
   vacíos ya no borran su correo ni su teléfono.
 * [B] iOS mínimo 15.5 (lo pide ML Kit); `ios/Podfile` ya va en el repositorio. Se queda en la versión
   0.16.0 del lector: desde la 0.17 pide Flutter 3.44. Pendiente: probar con varios DPI reales.
+* [B] **Tareas en equipo, fotos por punto y plantillas** (`fase08.md`, migración `0016_task_teams`). En
+  Equipo, "+" crea una tarea con encargado general y subempleados con su área, desde cero o con una
+  plantilla. En Más: Plantillas de tareas y Checklists de limpieza, donde cada punto dice si pide foto
+  de antes y después, una foto o ninguna. El subempleado marca solo sus áreas y avisa con "Terminé mi
+  parte"; el encargado cierra. La web aún no ofrece esto en su formulario.

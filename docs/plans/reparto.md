@@ -171,6 +171,7 @@ Detalle y contratos en [fase07.md](fase07.md).
 | tenant | `0015_task_queue_chat_media` (antes `0012`; ver abajo) | B | 7 |
 | tenant | `0013_roster_plan` | A | 7 |
 | tenant | `0014_evaluations` | A | 7 |
+| tenant | `0016_task_teams` | B | 8 |
 
 Las migraciones se aplican por número: cada migración de B de una fase va después de la
 de A de la misma fase (o de la anterior de B si A no tiene en esa fase, como en la 6) y
@@ -191,6 +192,10 @@ la `task_queue_chat_media` de B debe publicarse con un número nuevo, no como `0
 existe en `dev-chris`. La de B pasa a ser la `0015`. Si B publica la suya primero, se cambian los
 números: la que llega antes a `main` se queda con la 0014, porque el migrador no aplica un número
 menor que el último aplicado.
+
+**La 0015 va antes que la 0016 o cambia de número (2026-12-23).** La `0016_task_teams` y las siguientes
+ya están en `dev-chris`; si se despliegan antes de que exista la `0015`, esta debe publicarse con un
+número mayor que el último aplicado.
 
 ## 6. Módulos backend por dueño (resumen)
 

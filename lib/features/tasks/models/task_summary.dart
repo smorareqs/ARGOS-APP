@@ -1,3 +1,5 @@
+import 'package:argos_app/features/tasks/models/task_team.dart';
+
 /// Tipo de tarea tal como lo devuelve el backend (`type` de `GET /tasks`).
 enum TaskType {
   checkoutCleaning('Limpieza de salida', 'checkout_cleaning'),
@@ -124,6 +126,8 @@ class TaskSummary {
     required this.scheduledDate,
     required this.property,
     this.number = 0,
+    this.title,
+    this.helpers = const [],
     this.highPriority = false,
     this.windowStart,
     this.windowEnd,
@@ -162,6 +166,11 @@ class TaskSummary {
       id: '${json['id']}',
       number: (json['number'] as num?)?.toInt() ?? 0,
       type: TaskType.parse(json['type'] as String?),
+      title: json['title'] as String?,
+      helpers: [
+        for (final h in (json['helpers'] as List? ?? const []).whereType<Map>())
+          TaskHelper.fromJson(Map<String, dynamic>.from(h)),
+      ],
       status: TaskStatus.parse(json['status'] as String?),
       highPriority: json['priority'] == 'high',
       isLate: json['late'] as bool? ?? false,
@@ -220,6 +229,12 @@ class TaskSummary {
   /// Folio corto de la empresa (#128).
   final int number;
   final TaskType type;
+
+  /// Nombre propio ("Preparar cuna"); sin él se muestra el tipo.
+  final String? title;
+
+  /// Subempleados; [assigneeId] es el encargado general.
+  final List<TaskHelper> helpers;
   final TaskStatus status;
   final bool highPriority;
 
@@ -247,6 +262,9 @@ class TaskSummary {
   final String? discrepancy;
   final List<TaskConsumption> consumption;
   final List<TaskEvent> timeline;
+
+  /// "Preparar cuna" o, sin nombre propio, "Limpieza profunda".
+  String get label => title ?? type.label;
 
   String? get windowLabel => windowStart == null
       ? null

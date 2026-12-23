@@ -121,7 +121,7 @@ const _rolePermissions = <String, List<String>>{
     'tenant.settings', 'tenant.billing', 'users.read', 'users.manage',
     'roles.manage', 'properties.read', 'properties.manage',
     'properties.access_info', 'tasks.read', 'tasks.manage', 'tasks.assign',
-    'tasks.execute', 'tasks.validate', 'inventory.read', 'inventory.manage',
+    'tasks.execute', 'tasks.validate', 'tasks.templates', 'inventory.read', 'inventory.manage',
     'inventory.checkout', 'inventory.reconcile', 'maintenance.read',
     'maintenance.report', 'maintenance.manage', 'maintenance.assign',
     'maintenance.execute', 'reservations.read', 'reservations.manage',
@@ -136,7 +136,7 @@ const _rolePermissions = <String, List<String>>{
   ],
   'supervisor': [
     'users.read', 'properties.read', 'properties.access_info', 'tasks.read',
-    'tasks.manage', 'tasks.assign', 'tasks.execute', 'tasks.validate',
+    'tasks.manage', 'tasks.assign', 'tasks.execute', 'tasks.validate', 'tasks.templates',
     'inventory.read', 'inventory.manage', 'inventory.checkout',
     'inventory.reconcile', 'maintenance.read', 'maintenance.report',
     'maintenance.manage', 'maintenance.assign', 'maintenance.execute',

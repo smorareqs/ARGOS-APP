@@ -123,6 +123,53 @@ class TasksRemoteDataSource {
     },
   ));
 
+  /// `POST /tasks` (tasks.manage).
+  Future<Map<String, dynamic>> create(Map<String, Object?> body) =>
+      _map(() => _dio.post<dynamic>('/tasks', data: body));
+
+  /// `PUT /tasks/{id}/helpers`: subempleados y sus áreas.
+  Future<Map<String, dynamic>> setHelpers(String id, List<Map<String, Object>> helpers) =>
+      _map(() => _dio.put<dynamic>('/tasks/$id/helpers', data: {'helpers': helpers}));
+
+  /// `PUT /tasks/{id}/checklist`: puntos de una tarea sin iniciar.
+  Future<Map<String, dynamic>> setChecklist(String id, List<Map<String, Object>> items) =>
+      _map(() => _dio.put<dynamic>('/tasks/$id/checklist', data: {'items': items}));
+
+  /// `GET /tasks/default-checklist`: lo que copiaría una tarea ahí.
+  Future<Map<String, dynamic>> defaultChecklist(String propertyId) => _map(
+    () => _dio.get<dynamic>('/tasks/default-checklist', queryParameters: {'property_id': propertyId}),
+  );
+
+  /// `GET /task-templates`.
+  Future<List<Map<String, dynamic>>> templates() => _list('/task-templates');
+
+  /// `POST /task-templates` o `PUT /task-templates/{id}`.
+  Future<Map<String, dynamic>> saveTemplate(String? id, Map<String, Object?> body) => _map(
+    () => id == null
+        ? _dio.post<dynamic>('/task-templates', data: body)
+        : _dio.put<dynamic>('/task-templates/$id', data: body),
+  );
+
+  Future<void> deleteTemplate(String id) => _map(() => _dio.delete<dynamic>('/task-templates/$id'));
+
+  /// `GET /checklist-templates`: los checklists de las propiedades.
+  Future<List<Map<String, dynamic>>> checklists() => _list('/checklist-templates');
+
+  /// `POST /checklist-templates` o `PATCH /checklist-templates/{id}`.
+  Future<Map<String, dynamic>> saveChecklist(String? id, Map<String, Object?> body) => _map(
+    () => id == null
+        ? _dio.post<dynamic>('/checklist-templates', data: body)
+        : _dio.patch<dynamic>('/checklist-templates/$id', data: body),
+  );
+
+  Future<List<Map<String, dynamic>>> _list(String path) => _call(() async {
+    final data = (await _dio.get<dynamic>(path)).data;
+    final items = data is Map ? data['items'] : data;
+    return [
+      for (final item in (items as List? ?? const []).whereType<Map>()) Map<String, dynamic>.from(item),
+    ];
+  });
+
   /// `GET /properties/{id}/access-info` (solo el día con tarea).
   Future<String> accessInfo(String propertyId) async {
     final data = await _map(
