@@ -973,3 +973,17 @@ Para B:
 
 **Para B:** la migración de la cola y los adjuntos pasa a ser la `0015` (reparto.md §5). En la app faltan
 "Mis evaluaciones" con acuse y los avisos `evaluation.shared` y `evaluation.acknowledged`.
+
+### 2026-12-22 · Configuración rediseñada y precios por definir
+
+* [A] **Los planes no tienen precio todavía.** Los montos que se veían eran de ejemplo. Ahora se muestra
+  "—" en Facturación, Planes y Suscripciones, y ARGOS no emite facturas mientras el plan no tenga precio.
+  Se escriben en Administración ARGOS → Planes. Contrato en fase06.md §3.4.
+* [A] **Configuración se rehízo** porque no gustó; la pestaña de Facturación se quedó como estaba. Empresa
+  abre con el horario de la estancia como una línea del día (salida, tiempo para limpiar, entrada y aviso
+  a seguridad), los datos se editan por fila y el mensaje al huésped se ve como le llega.
+* [A] En Roles se lee qué puede y qué no puede hacer cada rol; las casillas salen solo al editar uno propio.
+* [A] El sistema de diseño suma `app-setting-section`, `.link-action`, `.surface-lead` y el dibujo de la
+  llave. Decisiones y referencias en `WEB/docs/DISENO.md`.
+
+**Para B:** si la app muestra el plan, `price` puede ser `null`.
