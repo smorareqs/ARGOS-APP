@@ -85,6 +85,14 @@ class RouterNotifier extends ChangeNotifier {
             path == '/profile' ||
             path.startsWith('/profile/') ||
             path.startsWith('/tasks/') ||
+            path == '/task-templates' ||
+            path.startsWith('/task-templates/') ||
+            path == '/checklists' ||
+            path.startsWith('/checklists/') ||
+            path == '/roster' ||
+            path.startsWith('/hr/') ||
+            path == '/evaluations' ||
+            path.startsWith('/evaluations/') ||
             path == '/inventory' ||
             path.startsWith('/inventory/') ||
             path == '/notifications' ||
@@ -105,7 +113,8 @@ class RouterNotifier extends ChangeNotifier {
             path == '/chat' ||
             path.startsWith('/chat/') ||
             ((path == '/settings' || path.startsWith('/settings/')) && canOpenSettings(session)) ||
-            tabsForSession(session).any((t) => path == '/home/${t.id}'),
+            tabsForSession(session).any((t) => path == '/home/${t.id}') ||
+            sectionsForSession(session).any((t) => path == '/section/${t.id}'),
     };
   }
 

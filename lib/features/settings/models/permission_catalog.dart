@@ -12,6 +12,7 @@ class PermissionModule {
 
 /// Los que abren la pantalla de Configuración.
 const settingPermissions = [
+  'users.manage',
   'roles.manage',
   'settings.appearance',
   'settings.notifications',
@@ -105,12 +106,8 @@ const permissionModules = [
     'audit.read': 'Ver la bitácora',
     'reports.export': 'Exportar reportes',
   }),
-  PermissionModule('Chat', {
-    'chat.internal': 'Chat interno',
-    'chat.guest': 'Chat con huéspedes',
-  }),
+  PermissionModule('Chat', {'chat.internal': 'Chat interno', 'chat.guest': 'Chat con huéspedes'}),
 ];
 
 /// Nadie da un permiso que no tiene; los que son sobre lo propio (`*.own`), sí.
-bool canGrant(Set<String> mine, String permission) =>
-    permission.endsWith('.own') || mine.contains(permission);
+bool canGrant(Set<String> mine, String permission) => permission.endsWith('.own') || mine.contains(permission);

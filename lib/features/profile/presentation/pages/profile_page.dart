@@ -8,6 +8,8 @@ import 'package:argos_app/features/auth/presentation/providers/session_controlle
 import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dart';
 import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
 import 'package:argos_app/features/settings/presentation/widgets/company_mark.dart';
+import 'package:argos_app/features/shell/models/shell_tab.dart';
+import 'package:argos_app/features/shell/presentation/widgets/section_tiles.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,14 @@ class ProfilePage extends ConsumerWidget {
     final state = ref.watch(sessionControllerProvider);
     if (state is! AuthSignedIn) return const SizedBox.shrink();
     final session = state.session;
+    // Desde Más ya se ofrecieron allí.
+    final sections = showBack
+        ? const <Widget>[]
+        : sectionTiles(
+            context,
+            session,
+            skip: {if (_reportsOnly(session)) ShellTab.tickets},
+          );
     final online = !state.offline;
     final quickUnlock = ref.watch(quickUnlockControllerProvider).value;
     final version = ref.watch(appVersionProvider).value;
@@ -51,6 +61,10 @@ class ProfilePage extends ConsumerWidget {
           const SizedBox(height: 16),
         _Header(session: session),
         const SizedBox(height: CustomDimensions.spacingLg),
+        if (sections.isNotEmpty) ...[
+          AppCard(padding: EdgeInsets.zero, child: Column(children: sections)),
+          const SizedBox(height: CustomDimensions.spacingMd),
+        ],
         if (_hasWork(session)) ...[
           AppCard(
             padding: EdgeInsets.zero,
@@ -141,7 +155,7 @@ class ProfilePage extends ConsumerWidget {
                   subtitle: online ? 'Ajustes de la app para todo el equipo' : needsConnection,
                   onTap: online ? () => context.push('/settings') : null,
                 ),
-              if (session.can('maintenance.report') && !session.can('maintenance.execute'))
+              if (_reportsOnly(session))
                 AppListTile(
                   icon: CustomIcons.tickets,
                   title: 'Mis reportes',
@@ -210,12 +224,15 @@ class ProfilePage extends ConsumerWidget {
         : SafeArea(child: content);
   }
 
+  static bool _reportsOnly(Session s) => s.can('maintenance.report') && !s.can('maintenance.execute');
+
   static bool _hasWork(Session s) =>
       s.can('hr.attendance.own') ||
       s.can('metrics.own') ||
       s.can('hr.disciplinary.own') ||
       s.can('hr.requests.own') ||
-      s.can('hr.evaluations.own');
+      s.can('hr.evaluations.own') ||
+      s.can('chat.internal');
 
   static String _quickUnlockLabel(QuickUnlockSettings? settings) {
     if (settings == null) return '';

@@ -24,6 +24,9 @@ const _available = [
   '/metrics',
   '/reports',
   '/settings',
+  '/roster',
+  '/hr/',
+  '/evaluations',
 ];
 
 bool isAppRouteAvailable(String route) =>

@@ -25,6 +25,13 @@ class SettingSection {
 
 const settingSections = [
   SettingSection(
+    permission: 'users.manage',
+    route: '/settings/people',
+    icon: CustomIcons.team,
+    title: 'Colaboradores',
+    detail: 'Invitar, cambiar de rol y suspender',
+  ),
+  SettingSection(
     permission: 'roles.manage',
     route: '/settings/roles',
     icon: CustomIcons.verified,

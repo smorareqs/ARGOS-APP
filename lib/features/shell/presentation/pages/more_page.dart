@@ -4,6 +4,8 @@ import 'package:argos_app/features/chat/presentation/widgets/chat_entry_tile.dar
 import 'package:argos_app/features/hr/presentation/widgets/justifications_tile.dart';
 import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
 import 'package:argos_app/features/settings/presentation/widgets/company_mark.dart';
+import 'package:argos_app/features/shell/models/shell_tab.dart';
+import 'package:argos_app/features/shell/presentation/widgets/section_tiles.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +21,7 @@ class MorePage extends ConsumerWidget {
     final state = ref.watch(sessionControllerProvider);
     if (state is! AuthSignedIn) return const SizedBox.shrink();
     final session = state.session;
+    final tabs = tabsForSession(session);
 
     return SafeArea(
       child: ListView(
@@ -44,6 +47,7 @@ class MorePage extends ConsumerWidget {
             child: Column(
               children: [
                 const ChatEntryTile(),
+                ...sectionTiles(context, session, skip: const {ShellTab.inventory, ShellTab.tickets}),
                 if (session.can('tasks.manage') || session.can('tasks.templates'))
                   AppListTile(
                     icon: CustomIcons.activities,
@@ -58,14 +62,14 @@ class MorePage extends ConsumerWidget {
                     subtitle: 'Qué se revisa y qué puntos piden foto',
                     onTap: () => context.push('/checklists'),
                   ),
-                if (session.permissions.contains('inventory.read'))
+                if (session.can('inventory.read') && !tabs.contains(ShellTab.inventory))
                   AppListTile(
                     icon: CustomIcons.equipment,
                     title: 'Inventario',
                     subtitle: 'Mi custodia, blancos y control de sucios',
                     onTap: () => context.push('/inventory'),
                   ),
-                if (session.can('maintenance.read'))
+                if (session.can('maintenance.read') && !tabs.contains(ShellTab.tickets))
                   AppListTile(
                     icon: CustomIcons.tickets,
                     title: 'Incidencias',

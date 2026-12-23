@@ -2,6 +2,7 @@ import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/settings/data/settings_repository.dart';
 import 'package:argos_app/features/settings/models/company_config.dart';
 import 'package:argos_app/features/settings/models/permission_catalog.dart';
+import 'package:argos_app/features/settings/models/role_templates.dart';
 import 'package:argos_app/features/settings/presentation/providers/settings_providers.dart';
 import 'package:argos_app/features/settings/presentation/widgets/settings_load.dart';
 import 'package:design_system/design_system.dart';
@@ -87,7 +88,8 @@ class _RoleList extends StatelessWidget {
   );
 }
 
-/// Un rol nuevo empieza con los permisos de otro y luego se ajusta.
+/// Un rol nuevo empieza con un puesto común o con los permisos de otro rol, y
+/// luego se ajusta.
 class _NewRoleSheet extends ConsumerStatefulWidget {
   const _NewRoleSheet({required this.roles});
 
@@ -99,8 +101,12 @@ class _NewRoleSheet extends ConsumerStatefulWidget {
 
 class _NewRoleSheetState extends ConsumerState<_NewRoleSheet> {
   final _name = TextEditingController();
-  late final _bases = widget.roles.where((r) => !r.isAdmin && !r.isGuest).toList();
-  late CompanyRole _base = _bases.first;
+  late final _bases = [
+    ...roleTemplates,
+    for (final r in widget.roles)
+      if (!r.isAdmin && !r.isGuest) (name: r.name, permissions: r.permissions, scoped: r.scoped),
+  ];
+  late RoleTemplate _base = _bases.first;
   var _saving = false;
   String? _error;
 
@@ -150,18 +156,18 @@ class _NewRoleSheetState extends ConsumerState<_NewRoleSheet> {
         children: [
           LabeledField(
             label: 'Nombre',
-            field: AppTextField(controller: _name, hintText: 'Ej. Supervisor de noche'),
+            field: AppTextField(controller: _name, hintText: 'Ej. Encargado de parqueos'),
           ),
           const SizedBox(height: 20),
           Text('EMPIEZA CON LOS PERMISOS DE', style: CustomTypography.label),
           const SizedBox(height: 4),
           FilterChips<String>(
             padding: EdgeInsets.zero,
-            options: [for (final r in _bases) FilterOption(value: r.id, label: r.name)],
-            selected: {_base.id},
-            onChanged: (ids) {
-              if (ids.isEmpty) return;
-              setState(() => _base = _bases.firstWhere((r) => r.id == ids.first));
+            options: [for (final r in _bases) FilterOption(value: r.name, label: r.name)],
+            selected: {_base.name},
+            onChanged: (names) {
+              if (names.isEmpty) return;
+              setState(() => _base = _bases.firstWhere((r) => r.name == names.first));
             },
           ),
           if (_error != null) ...[

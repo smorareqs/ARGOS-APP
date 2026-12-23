@@ -1053,3 +1053,14 @@ Para B:
 * [B] Web: pestaña Avisos, tolerancia de llegadas tarde, permisos de los roles del sistema editables y cada
   pestaña según su permiso.
 * [B] Migración `shared/0008_role_overrides_sound` (la carpeta es de A; se avisó en reparto.md).
+
+### 2026-12-23 · La empresa empieza vacía y el cliente arma lo suyo (fase08.md §2.1)
+
+* [B] App: los roles que crea la empresa ven sus pantallas según sus permisos (antes, un encargado de parqueos
+  solo veía Alertas y Perfil). Nueva pantalla **Parqueos** y **Configuración → Colaboradores** (invitar,
+  cambiar de rol, suspender).
+* [B] App: se arreglaron los accesos de Más y Perfil que regresaban a Hoy (turnos, solicitudes, evaluaciones,
+  plantillas y checklists).
+* [B] Web: se pueden **crear** parqueos, áreas comunes y bodegas; antes solo existían los de demostración.
+  Parqueos y Áreas comunes ya abren para quien solo puede ver.
+* [B] Puestos comunes para empezar un rol: Parqueos, Recepción, Bodega y lavandería.

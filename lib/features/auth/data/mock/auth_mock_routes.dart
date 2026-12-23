@@ -115,6 +115,16 @@ class _MockAuthApi {
       final (user, tenantId, _) = auth;
       return (userId: user.id, tenantId: tenantId, roleKey: user.roles[tenantId]!);
     };
+    _companies
+      ..people = ((tenantId) => [
+        for (final u in _users.values)
+          if (u.roles[tenantId] case final role?)
+            (userId: u.id, fullName: u.fullName, email: u.email, roleKey: role),
+      ])
+      ..setRole = ((userId, tenantId, roleKey) =>
+          _users.values.firstWhere((u) => u.id == userId).roles[tenantId] = roleKey)
+      ..invite = ((token, tenantId, roleKey, email) => _invitations[token] = _Invitation(tenantId, roleKey, email))
+      ..cancelInvitation = _invitations.remove;
   }
 
   final DateTime Function() _now;
@@ -436,6 +446,7 @@ class _MockAuthApi {
     }
     user.roles[invitation.tenantId] = invitation.roleKey;
     _invitations.remove(token);
+    _companies.company(invitation.tenantId).invitations.removeWhere((i) => i.id == token);
     return MockResponse.json(_openSession(user, invitation.tenantId, _device(body)));
   }
 

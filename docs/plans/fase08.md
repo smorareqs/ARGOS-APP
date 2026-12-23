@@ -69,6 +69,7 @@ Todo lo configurable de la app lo cambia un administrador, que puede dar cada pa
 | Horarios, tolerancia, instrucciones, datos | `tenant.settings` | Horarios y reglas | Empresa |
 | Plantillas y fotos de las tareas | `tasks.templates` | Tareas y plantillas | (pendiente) |
 | Roles y permisos | `roles.manage` | Roles y permisos | Roles y permisos |
+| Personas e invitaciones | `users.manage` | Colaboradores | Colaboradores |
 
 Cada parte muestra "Lo puede cambiar: …" con los roles que tienen su permiso. Para sumar una parte en la app
 basta una fila en `settingSections` (`settings_page.dart`), su ruta y su permiso en `settingPermissions`.
@@ -76,6 +77,23 @@ basta una fila en `settingSections` (`settings_page.dart`), su ruta y su permiso
 En la app los colores salen de `CustomColors`, que ya no es `const`: `applyBrand()` cambia la paleta y
 `ArgosApp` redibuja todo. Los colores de estado (éxito, aviso, error) no cambian. Al cerrar sesión vuelven los
 de ARGOS. Donde se ve la marca de la empresa va "Con tecnología de ARGOS".
+
+### 2.1 Empezar con la empresa vacía
+
+El cliente arma su empresa sin datos de demostración y sin ARGOS de por medio:
+
+1. **Puestos propios.** Un rol nuevo empieza con un puesto común (Parqueos, Recepción, Bodega y lavandería) o
+   con los permisos de otro rol. La lista está en `role_templates.dart` (app) y `role-templates.ts` (web), y
+   debe ser la misma en los dos.
+2. **Personas.** Se invitan por correo con cualquier rol. El enlace vence en 7 días.
+3. **Lugares.** Edificios y propiedades; después los parqueos (uno, varios o un rango `E-01 a E-20`), las
+   áreas comunes y las bodegas, todo desde la web.
+
+En la app la barra inferior sale de los permisos y de las banderas de la empresa (`shell_tab.dart`): un rol
+propio tiene hasta tres destinos y el resto queda en Más; a un rol del sistema que pierde un permiso se le
+quita esa pestaña, y si gana uno, el destino aparece en Más o en Perfil (`/section/<id>`).
+
+Las banderas (`reservations`, `parking`, `shared_areas`…) las pone ARGOS según el plan, no el cliente.
 
 ### 3. Sonido de los avisos
 

@@ -1,6 +1,7 @@
 import 'package:argos_app/core/network/mock/mock_backend.dart';
 import 'package:argos_app/core/realtime/realtime_client.dart';
 import 'package:argos_app/features/hospitality/models/hospitality.dart';
+import 'package:argos_app/features/settings/data/mock/mock_company.dart';
 import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
 import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
@@ -13,7 +14,7 @@ import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 /// (hospedado, con parqueo y áreas) o `HUESPED-GAR` con
 /// `ana.gomez@correo.sv` (llega mañana). Enlace: `argos://guest?token=demo-huesped`.
 void registerHospitalityMockRoutes(MockBackend backend, {DateTime Function()? clock}) {
-  final api = _MockHospitality(clock ?? DateTime.now);
+  final api = _MockHospitality(clock ?? DateTime.now, MockCompanies.of(backend));
   backend
     // Huésped.
     ..on('POST', '/guest/auth', api.guestAuth)
@@ -40,6 +41,7 @@ void registerHospitalityMockRoutes(MockBackend backend, {DateTime Function()? cl
     ..on('GET', '/reservations/in-house', api.staff(api.inHouse))
     // Parqueos.
     ..on('GET', '/parking/spaces', api.staff(api.spaces))
+    ..on('PATCH', '/parking/spaces/{space_id}', api.staff(api.updateSpace))
     ..on('GET', '/parking/assignments', api.staff(api.assignments))
     ..on('POST', '/parking/assignments', api.staff(api.assign))
     ..on('DELETE', '/parking/assignments/{assignment_id}', api.staff(api.release))
@@ -133,11 +135,17 @@ class _Stay {
 }
 
 class _MockHospitality {
-  _MockHospitality(this._now) {
+  _MockHospitality(this._now, this._companies) {
     _seed();
   }
 
   final DateTime Function() _now;
+
+  /// Los roles que ajusta Configuración.
+  final MockCompanies _companies;
+
+  bool _can(MockRequest req, String permission) => _companies.can(req, permission);
+
   final _stays = <String, _Stay>{};
   final _guests = <String, _Guest>{};
   final _areas = <Map<String, dynamic>>[];
@@ -673,7 +681,7 @@ class _MockHospitality {
   }
 
   MockResponse assign(MockRequest req, _Who who) {
-    if (who.$3 == 'security' || who.$3 == 'cleaner') return MockResponse.problem(403, 'No tienes permiso para asignar parqueos.');
+    if (!_can(req, 'parking.manage')) return MockResponse.problem(403, 'No tienes permiso para asignar parqueos.');
     final b = req.json;
     final space = _spaces.where((s) => s['id'] == b['space_id']).firstOrNull;
     final stay = _stays.values.where((s) => s.code == '${b['reservation_code']}'.toUpperCase()).firstOrNull;
@@ -696,14 +704,23 @@ class _MockHospitality {
     return MockResponse.json(a, status: 201);
   }
 
+  MockResponse updateSpace(MockRequest req, _Who who) {
+    if (!_can(req, 'parking.manage')) return MockResponse.problem(403, 'No tienes permiso para esta acción.');
+    final space = _spaces.where((s) => s['id'] == req.pathParams['space_id']).firstOrNull;
+    if (space == null) return MockResponse.problem(404, 'El espacio no existe.');
+    if (req.json['blocked'] is bool) space['blocked'] = req.json['blocked'];
+    return MockResponse.json(space);
+  }
+
   MockResponse release(MockRequest req, _Who who) {
+    if (!_can(req, 'parking.manage')) return MockResponse.problem(403, 'No tienes permiso para esta acción.');
     _assignments.removeWhere((a) => a['id'] == req.pathParams['assignment_id']);
     return MockResponse.noContent();
   }
 
   MockResponse assignableStays(MockRequest req, _Who who) => MockResponse.json([
     for (final s in _live)
-      if (s.status == 'confirmed' || s.status == 'checked_in')
+      if ((s.status == 'confirmed' || s.status == 'checked_in') && !_assignments.any((a) => a['reservation_id'] == s.id))
         {
           'reservation_id': s.id, 'reservation_code': s.code, 'guest_name': s.primaryName ?? '', 'property_code': _code(s),
           'building': s.building, 'from': dayKey(s.checkIn), 'to': dayKey(s.checkOut),

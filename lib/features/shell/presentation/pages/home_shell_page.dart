@@ -7,6 +7,7 @@ import 'package:argos_app/features/notifications/presentation/pages/notification
 import 'package:argos_app/features/notifications/presentation/providers/inbox_controller.dart';
 import 'package:argos_app/features/itinerary/presentation/pages/itinerary_page.dart';
 import 'package:argos_app/features/itinerary/presentation/pages/week_page.dart';
+import 'package:argos_app/features/parking/presentation/pages/parking_page.dart';
 import 'package:argos_app/features/owner/presentation/pages/owner_properties_page.dart';
 import 'package:argos_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:argos_app/features/shell/models/shell_tab.dart';
@@ -75,6 +76,7 @@ class HomeShellPage extends ConsumerWidget {
             ShellTab.security => const SecurityBoardPage(),
             ShellTab.alarms => const SecurityAlarmsPage(),
             ShellTab.sharedAreas => const SecurityAreasPage(),
+            ShellTab.parking => const ParkingPage(),
             ShellTab.reports => const ReportsPage(),
             ShellTab.properties => const OwnerPropertiesPage(),
           },
@@ -93,6 +95,7 @@ IconData shellTabIcon(ShellTab tab) => switch (tab) {
   ShellTab.security => CustomIcons.security,
   ShellTab.alarms => CustomIcons.alarm,
   ShellTab.sharedAreas => CustomIcons.sharedAreas,
+  ShellTab.parking => CustomIcons.parking,
   ShellTab.alerts => CustomIcons.alerts,
   ShellTab.properties => CustomIcons.properties,
   ShellTab.reports => CustomIcons.reports,

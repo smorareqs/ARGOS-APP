@@ -24,11 +24,14 @@ import 'package:argos_app/features/reservations/presentation/pages/inspection_pa
 import 'package:argos_app/features/reservations/presentation/pages/reservation_detail_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/appearance_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/hours_settings_page.dart';
+import 'package:argos_app/features/settings/presentation/pages/people_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/role_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/roles_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:argos_app/features/settings/presentation/pages/sound_settings_page.dart';
+import 'package:argos_app/features/shell/models/shell_tab.dart';
 import 'package:argos_app/features/shell/presentation/pages/home_shell_page.dart';
+import 'package:argos_app/features/shell/presentation/pages/section_page.dart';
 import 'package:argos_app/features/sync/presentation/pages/sync_page.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/tasks/models/task_team.dart';
@@ -193,6 +196,15 @@ GoRouter appRouter(Ref ref) {
       ),
       GoRoute(path: '/sync', builder: (context, state) => const SyncPage()),
       // Fase 8: configuración de la empresa.
+      // Destinos que no caben en la barra: router_notifier.dart deja pasar solo
+      // los de la sesión.
+      GoRoute(
+        path: '/section/:id',
+        builder: (context, state) => SectionPage(
+          tab: ShellTab.values.firstWhere((t) => t.id == state.pathParameters['id']),
+        ),
+      ),
+      GoRoute(path: '/settings/people', builder: (context, state) => const PeoplePage()),
       GoRoute(path: '/settings', builder: (context, state) => const SettingsPage()),
       GoRoute(path: '/settings/roles', builder: (context, state) => const RolesPage()),
       GoRoute(
