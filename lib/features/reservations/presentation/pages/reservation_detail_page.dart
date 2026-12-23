@@ -86,6 +86,20 @@ class _ReservationDetailPageState extends ConsumerState<ReservationDetailPage> {
     }
   }
 
+  /// "Ya salió" (fase 7 §4.5): seguridad o la ama de llaves marcan la salida
+  /// antes de la hora oficial y la limpieza entra a la cola.
+  Future<void> _departed(ReservationDetail d) async {
+    final r = d.reservation;
+    final ok = await showConfirmSheet(
+      context,
+      title: '¿${r.displayName} ya salió?',
+      message: '${r.propertyName} queda libre y su limpieza pasa a la cola de hoy, en orden de salida.',
+      confirmLabel: 'Sí, ya salió',
+    );
+    if (!ok) return;
+    await _run(() => ref.read(hospitalityRepositoryProvider).checkOut(_id), 'Listo. La limpieza ya está en la cola.');
+  }
+
   Future<void> _inspect(String kind) async {
     await context.push('/reservations/$_id/inspection?kind=$kind');
     await _reload();
@@ -140,6 +154,14 @@ class _ReservationDetailPageState extends ConsumerState<ReservationDetailPage> {
         trailingIcon: CustomIcons.checkOut,
         isLoading: _busy,
         onPressed: () => _checkOut(d),
+      );
+    }
+    if (r.status == ReservationStatus.checkedIn && _can('reservations.departure')) {
+      return PrimaryButton(
+        label: 'Ya salió',
+        trailingIcon: CustomIcons.checkOut,
+        isLoading: _busy,
+        onPressed: () => _departed(d),
       );
     }
     if (r.status == ReservationStatus.checkedOut && d.inspection('post_departure') == null && _can('tasks.validate')) {
