@@ -7,6 +7,7 @@ import 'package:argos_app/features/chat/models/chat.dart';
 import 'package:argos_app/features/chat/presentation/pages/chat_list_page.dart';
 import 'package:argos_app/features/chat/presentation/pages/chat_thread_page.dart';
 import 'package:argos_app/features/guest/data/guest_repository.dart';
+import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart' show mockFileLocalPaths;
 import 'package:argos_app/features/guest/presentation/pages/guest_home_page.dart';
 import 'package:argos_app/features/guest/presentation/providers/guest_session.dart';
 import 'package:design_system/design_system.dart';
@@ -102,6 +103,34 @@ void main() {
       expect(await ctrl.send(body: '   '), isFalse);
       sub.close();
       c.dispose();
+    });
+
+    test('fase 7: varias fotos y un video en un mensaje, en orden', () async {
+      mockFileLocalPaths['f-uno'] = '/fotos/uno.jpg';
+      mockFileLocalPaths['f-video'] = '/fotos/cuarto.mp4';
+      mockFileLocalPaths['f-dos'] = '/fotos/dos.jpg';
+      final c = await signedIn(Harness(now: DateTime.now()), 'ana@argos.demo');
+      final m = await c.read(chatRepositoryProvider).send('c-ana-luis', fileIds: ['f-uno', 'f-video', 'f-dos']);
+      expect([for (final a in m.attachments) a.kind], ['image', 'video', 'image']);
+      expect(m.attachments[1].url, '/fotos/cuarto.mp4');
+      expect(m.preview, '📷 3 adjuntos');
+      c.dispose();
+    });
+
+    test('un backend anterior manda solo file_url: se ve como una foto', () {
+      final m = ChatMessage.fromJson({
+        'id': 'm1',
+        'conversation_id': 'c1',
+        'sender_type': 'user',
+        'sender_id': 'u1',
+        'sender_name': 'Luis',
+        'file_url': 'https://s3/foto.jpg',
+        'created_at': '2026-12-23T10:00:00Z',
+        'mine': false,
+      });
+      expect(m.attachments.single.url, 'https://s3/foto.jpg');
+      expect(m.attachments.single.isVideo, isFalse);
+      expect(m.preview, '📷 Foto');
     });
 
     test('la supervisora ve el chat con el huésped y su reserva', () async {
