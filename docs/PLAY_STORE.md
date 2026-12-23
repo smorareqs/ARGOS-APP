@@ -44,3 +44,14 @@ Queda en `build\app\outputs\bundle\release\app-release.aab`.
 
 Antes de cada subida aumenta el número después del `+` en `version:` de `pubspec.yaml`
 (`1.0.0+1` → `1.0.1+2`). Play no acepta un número ya usado.
+
+## 5. Seguridad de los datos: lector del DPI
+
+En el formulario "Seguridad de los datos" hay que contar también lo que recoge ML Kit, que lee el DPI
+dentro del teléfono: información del dispositivo y de la app, identificadores del dispositivo, y datos
+de rendimiento, uso y errores, para diagnóstico. Van cifrados y no se comparten con terceros. La lista
+de Google no incluye la foto ni el texto leído:
+[ML Kit: divulgación de datos](https://developers.google.com/ml-kit/android-data-disclosure).
+
+Aparte, ARGOS sí guarda en su servidor el nombre, el número y las fotos del documento del huésped, y
+eso también se declara.
