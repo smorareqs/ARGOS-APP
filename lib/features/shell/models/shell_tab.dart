@@ -62,6 +62,22 @@ List<ShellTab> tabsFor({
       ShellTab.alerts,
       ShellTab.more,
     ],
+    // Fase 7: ama de llaves lleva la limpieza del día; jefe de mantenimiento,
+    // las órdenes. Ambos asignan a su área y ven Más (asistencia, solicitudes).
+    'housekeeper' => [
+      ShellTab.today,
+      ShellTab.team,
+      if (flag('reservations') && permissions.contains('reservations.read')) ShellTab.reservations,
+      ShellTab.alerts,
+      ShellTab.more,
+    ],
+    'maintenance_lead' => const [
+      ShellTab.today,
+      ShellTab.tickets,
+      ShellTab.team,
+      ShellTab.alerts,
+      ShellTab.more,
+    ],
     'security' => [
       ShellTab.security,
       ShellTab.alarms,
