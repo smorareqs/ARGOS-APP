@@ -553,11 +553,11 @@ class _ScanDpiCard extends StatelessWidget {
                   width: 28,
                   height: 28,
                   child: reading
-                      ? const Padding(
-                          padding: EdgeInsets.all(3),
+                      ? Padding(
+                          padding: const EdgeInsets.all(3),
                           child: CircularProgressIndicator(strokeWidth: 2.5, color: CustomColors.secondary),
                         )
-                      : const Icon(CustomIcons.camera, color: CustomColors.secondary, size: 26),
+                      : Icon(CustomIcons.camera, color: CustomColors.secondary, size: 26),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
