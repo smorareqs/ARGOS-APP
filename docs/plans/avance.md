@@ -151,7 +151,7 @@ Cambios de contrato respecto del backend Python:
 | Tema | Qué falta | Fase que lo necesita | Propuesta |
 | --- | --- | --- | --- |
 | Pasarela de pago para tenants | Elegir proveedor que opere en Guatemala | 6 | Evaluar Recurrente (GT), PayPal y Stripe vía entidad extranjera. Ya existe la interfaz `billing.Provider` con `FakeProvider` (fase06 §3.4): el proveedor real es un archivo más y `ARGOS_BILLING_PROVIDER` |
-| Dominio propio | Hosting resuelto (2026-12-21, AWS, ver Realizado). Falta decidir el dominio: hoy es la dirección genérica de CloudFront | — | Al cambiarlo hay que recompilar la app con la nueva `ARGOS_API_URL` |
+| Dominio propio | Resuelto (2026-12-22): web y API en `argos.themis.com.gt`, sobre AWS (ver Realizado) | — | Si algún día cambia, hay que recompilar la app con la nueva `ARGOS_API_URL` |
 | Página web del cliente | Tecnología del sitio y cómo envía reservas | 4/6 | Endpoint `POST /public/reservations` con clave API; pedir al cliente acceso al sitio |
 | Nexxt | Acceso a API o SDK del fabricante | 6 | Pedir al cliente el modelo exacto de cerradura y cuenta de desarrollador |
 | Entorno S3 local | LocalStack vs MinIO en docker-compose | 1 | LocalStack (cubre S3 y SES) |
@@ -919,8 +919,7 @@ Para B:
 **Para B: conectar la app a producción**
 
 * Compilar con `--dart-define=ARGOS_API_URL=https://argos.themis.com.gt/api/v1` (sin `ARGOS_MOCK`).
-  Es la dirección fija de la API: no cambia cuando la web estrene su dominio propio de ARGOS. El tiempo
-  real sale solo de esa dirección (`wss://…/api/v1/ws`).
+  La web vive en ese mismo dominio. El tiempo real sale solo de esa dirección (`wss://…/api/v1/ws`).
 * Push: falta el proyecto de Firebase. Cuando exista, la cuenta de servicio va en el parámetro
   `/argos/prod/fcm-credentials` (operacion.md §0) y los datos de la app en los `ARGOS_FIREBASE_*`.
 * La migración de la fase 7 debe llamarse `0014_…`, no `0012_…`: producción ya tiene la 0013
