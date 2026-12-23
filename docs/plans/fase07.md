@@ -1,7 +1,7 @@
 # Fase 7 — Ajustes tras la demo con el cliente
 
 > Estado: Persona A terminada (backend y web, 2026-12-06; cuadro armado día por día §4.7,
-> 2026-12-15); falta la parte de Persona B (cola
+> 2026-12-15; evaluaciones §4.8, 2026-12-22); falta la parte de Persona B (cola
 > del itinerario, adjuntos del chat, notificaciones y app). Origen: demo del 2026-12-04 con el cliente (mensajes de las 10:38 a 10:49
 > y comentarios en la llamada). Parte de Persona A: roles, cronograma de mantenimiento, turnos
 > rotativos, solicitudes de RRHH, salida de huéspedes, archivos de chat y toda la web. Parte de
@@ -20,6 +20,7 @@
 | 6 | El itinerario no puede tener un orden fijo: las habitaciones se limpian en el orden en que van saliendo los huéspedes. | Las limpiezas de salida dejan de tener hora fija; entran a una cola cuando el huésped sale, en orden de salida (§4.5). |
 | 7 | Cambiar el menú: sin íconos arriba e íconos más dibujados. | Hecho en la web el 2026-12-06: sin barra de secciones, menú en lista con íconos dibujados a tinta (WEB/docs/DISENO.md). |
 | 8 | (2026-12-15) Su hoja "Calendario de Horarios": una pestaña por semana, una fila por colaborador y cada día pintado con su nomenclatura (día completo, media jornada, descanso, permiso, asueto, oficina, garita, Entre Arenas), a veces con nota ("repone 3 horas"). | Cuadro armado día por día con su misma nomenclatura, que arma quien tenga el rol (§4.7). |
+| 9 | (2026-12-22) Cuatro formatos en papel para evaluar al personal: desempeño semanal, actitud, calidad de limpieza y calidad de lavandería. | Evaluaciones con formatos por empresa; los cuatro quedan como plantillas de ARGOS para cualquier empresa (§4.8). |
 
 ## 2. Decisiones (2026-12-06)
 
@@ -56,10 +57,10 @@
 
 | | Persona A | Persona B |
 | --- | --- | --- |
-| Migraciones | `shared/0006_task_areas` (permisos por área en roles personalizados), `tenant/0011_hr_rotations_requests` | `tenant/0012_task_queue_chat_media` |
-| Backend | `authz` (permisos y roles nuevos), `employees` (área, turnos, rotaciones, cuadro de turnos), `hr_requests` (módulo nuevo), `maintenance` (órdenes programadas y cronograma), `reservations` (marcar salida), `files` (adjuntos de chat) | `tasks` (áreas en el alcance, cola por orden de salida, `ready_at`/`due_at`, "tomar la siguiente"), `chat` (adjuntos), `notifications` (eventos nuevos de §4.4) |
-| Web | Menú; Itinerario "Hoy" (cola); Mantenimiento "Cronograma"; RRHH "Solicitudes" y "Turnos"; área en la ficha del colaborador; adjuntos en el Chat; permisos nuevos en Roles | — |
-| App | — | Cola del día y "Tomar la siguiente" (cleaner), "Ya salió" (ama de llaves y seguridad), Mis turnos, Mis solicitudes (nueva, cancelar, aceptar un cambio de turno de otro), adjuntar foto y video en el chat, inicio por rol para Ama de llaves y Jefe de mantenimiento |
+| Migraciones | `shared/0006_task_areas` (permisos por área en roles personalizados), `tenant/0011_hr_rotations_requests`, `tenant/0013_roster_plan`, `tenant/0014_evaluations` | `task_queue_chat_media` (número: reparto.md §5) |
+| Backend | `authz` (permisos y roles nuevos), `employees` (área, turnos, rotaciones, cuadro de turnos), `hr_requests` (módulo nuevo), `maintenance` (órdenes programadas y cronograma), `reservations` (marcar salida), `files` (adjuntos de chat), `evaluations` (módulo nuevo) | `tasks` (áreas en el alcance, cola por orden de salida, `ready_at`/`due_at`, "tomar la siguiente"), `chat` (adjuntos), `notifications` (eventos nuevos de §4.4 y §4.8) |
+| Web | Menú; Itinerario "Hoy" (cola); Mantenimiento "Cronograma"; RRHH "Solicitudes" y "Turnos"; área en la ficha del colaborador; RRHH "Evaluaciones"; adjuntos en el Chat; permisos nuevos en Roles | — |
+| App | — | Cola del día y "Tomar la siguiente" (cleaner), "Ya salió" (ama de llaves y seguridad), Mis turnos, Mis solicitudes (nueva, cancelar, aceptar un cambio de turno de otro), Mis evaluaciones (ver y dar acuse), adjuntar foto y video en el chat, inicio por rol para Ama de llaves y Jefe de mantenimiento |
 | Hito de integración | Una salida marcada en la web pone la habitación en la cola de la app; un cambio de turno pedido en la app lo acepta el compañero y lo aprueba la ama de llaves en la web; un video enviado desde la app se reproduce en la web. | |
 
 ## 4. Diseño y contratos
@@ -259,6 +260,67 @@ en `/roster/me`).
   Texto sugerido: "Tu horario de la semana cambió".
 * La app no arma el cuadro: se arma en la web.
 
+### 4.8 Evaluaciones del personal (Persona A; contrato para B)
+
+Origen: cuatro formatos en papel del cliente (fila 9 de §1): desempeño semanal, actitud, calidad de
+limpieza y calidad de lavandería. Se hicieron genéricos: ARGOS los ofrece como **plantillas** y cada
+empresa **copia** la que quiera y la edita, o arma la suya. Editar o borrar un formato no cambia lo ya
+evaluado: cada evaluación guarda el formato que tenía ese día.
+
+| Permiso | Para qué | Roles |
+| --- | --- | --- |
+| `hr.evaluations.own` | Ver las propias (solo las compartidas) y dar acuse | Todo el personal (no el propietario ni el huésped) |
+| `hr.evaluations.team` | Evaluar a su área (el área `admin`, a todas) | `housekeeper`, `maintenance_lead`, `supervisor`, `admin` |
+| `hr.evaluations.manage` | Evaluar a todos y administrar los formatos | `admin` |
+
+Tablas (migración `tenant/0014_evaluations`): `evaluation_templates` (formatos de la empresa;
+`catalog_key` dice de qué plantilla salió) y `evaluations` (copia del nombre y del formato,
+respuestas, puntaje, nivel y acuse).
+
+**Un formato (`definition`)** tiene `instructions`, `share_with_employee`, `asks_property`,
+`scale` (valores de mayor a menor), `sections[].items[]` y `bands`:
+
+| Tipo de punto | Respuesta | Suma al puntaje |
+| --- | --- | --- |
+| `rating` | `value` = puntos de la escala; `rubric[i]` describe `scale[i]` (vacío = sin descripción) | Sí |
+| `choice` | `value` = posición en `options`, desde 0 | No |
+| `number` | `value` entre `min` y `max` | No |
+| `text` | `text` | No |
+
+* Un `rating` opcional sin calificar no cuenta en el máximo.
+* `bands` son los niveles del resultado (`min_percent`, `label`, `detail`, `tone`
+  `success|warning|danger`). En porcentaje, para que sirvan si cambian las preguntas. Sin `bands`,
+  solo hay puntaje (`result_label` es `null`).
+* `share_with_employee: true`: la persona la ve y da su acuse. `false`: es **interna**; para la
+  persona evaluada no existe (404) y no hay evento.
+
+| Ruta | Permiso | Notas |
+| --- | --- | --- |
+| `GET /evaluations?mine&employee_id&template_id&pending&cursor&limit` | cualquiera de los tres | `mine=true`: solo las propias. `pending=true`: compartidas sin acuse. `can.edit` y `can.acknowledge` dicen qué puede hacer quien la pide |
+| `GET /evaluations/{id}` | ídem | Agrega `definition` y `answers`. Fuera de alcance: 404 |
+| `POST /evaluations` `{template_id, employee_id, evaluated_on, property_id?, answers: [{item_id, value?, text?, note?}]}` | `.team` o `.manage` | 422 en `body.answers.<item_id>`, `body.employee_id` (otra área, inactivo o uno mismo), `body.evaluated_on` (futura), `body.property_id` |
+| `PUT` / `DELETE /evaluations/{id}` | quien la hizo o `.manage` | 409 si ya tiene acuse |
+| `POST /evaluations/{id}/acknowledge` `{note?}` | `.own` | Solo la persona evaluada; 409 si ya lo dio |
+| `GET /evaluations/people` | `.team` o `.manage` | A quién puede evaluar, con `last_evaluated` |
+| `GET /evaluation-templates` | `.team` o `.manage` | Formatos de la empresa |
+| `POST`, `PUT`, `DELETE /evaluation-templates[/{id}]` | `.manage` | 422 con la posición: `body.definition.sections[0].items[2].label` |
+| `GET /evaluation-catalog`, `POST /evaluation-catalog/{key}/adopt` | `.manage` | Plantillas de ARGOS; `adopt` crea la copia (si el nombre existe, "(2)") |
+
+Plantillas (en `BACKEND/internal/modules/evaluations/catalog`; agregar una es agregar un archivo):
+`weekly_performance`, `attitude`, `cleaning_quality`, `laundry_quality`. Dan los mismos puntos y
+cortes que el papel. El formato de actitud del cliente salta del criterio 2 al 4 y no trae tabla de
+resultado: la plantilla tiene 13 criterios y no tiene niveles.
+
+**Para B:**
+* **Mis evaluaciones (app):** `GET /evaluations?mine=true`, ficha con `GET /evaluations/{id}` y botón
+  "Dar acuse" con nota opcional si `can.acknowledge` (igual que en disciplina). Pintar la ficha con
+  su `definition`, no con el formato actual.
+* **Evaluar desde la app (después, si se quiere):** el mismo contrato sirve; mientras, el formulario de
+  la web funciona en el celular.
+* **Notificaciones:** `evaluation.shared` (a la persona: "Tienes una evaluación nueva") y
+  `evaluation.acknowledged` (a quien evaluó: "Ana dio acuse de su evaluación"), con
+  `EvaluationEvent{Evaluation, RecipientUserIDs}`. No poner el puntaje en el push.
+
 ## 5. Web (Persona A)
 
 Todo hecho (2026-12-06). Con API real: RRHH, Mantenimiento, Colaboradores y Roles. Con mock
@@ -284,6 +346,11 @@ hasta que B publique su parte: la cola del Itinerario y los adjuntos del Chat (m
   tocar un día abre su ficha (valor, otro horario con atajos de mañana y tarde, nota). "Copiar
   semana anterior". Lo que viene de la rotación o del horario semanal se ve tenue y punteado. La
   vista "2 semanas" sigue para rotaciones.
+* **RRHH → Evaluaciones (2026-12-22, §4.8):** lista con el resultado de cada una y, al lado, quién
+  lleva más tiempo sin evaluación. Se evalúa en un panel con el puntaje y el nivel en vivo. "Formatos"
+  (solo `hr.evaluations.manage`) reúne los de la empresa y las plantillas de ARGOS, que se prueban
+  antes de copiarlas; el editor muestra el formulario al lado mientras se arma. La ficha del
+  colaborador tiene su pestaña.
 * **Colaboradores:** área en la ficha ("Según su rol" al crear).
 * **Chat:** adjuntar fotos y videos (botón o pegar), vista previa antes de enviar, fotos y videos
   en la burbuja y visor a pantalla completa.
@@ -302,6 +369,10 @@ hasta que B publique su parte: la cola del Itinerario y los adjuntos del Chat (m
   lunes a viernes con asueto y descanso armados cuenta 2 días de vacaciones; `clear` vuelve al
   horario semanal; copiar semana; `roster/me` con `source: plan`; destinatarios de
   `roster.planned`.
+* Evaluaciones (`TestEvaluationTemplates`, `TestEvaluationFlow`, `TestEvaluationsStayInTheirTenant`):
+  copiar y editar plantillas; alcance por área; nadie se evalúa a sí mismo; las internas dan 404 a la
+  persona evaluada; acuse una sola vez y 409 al corregir después; editar un formato no cambia lo
+  evaluado. Los cortes de cada plantilla se prueban igual en la API y en la web.
 * Cronograma: proyección de planes, vencidos, programar y desprogramar.
 * Archivos: tipos y tamaños de chat; un usuario sin chat no puede subir.
 
@@ -314,6 +385,8 @@ hasta que B publique su parte: la cola del Itinerario y los adjuntos del Chat (m
 * Un colaborador con rotación ve sus turnos de las próximas semanas.
 * La ama de llaves arma la semana de su área en la web con la misma nomenclatura de su hoja y cada
   colaborador lo ve en "Mis turnos".
+* El cliente evalúa con sus cuatro formatos en la web y obtiene los mismos puntos que en papel; el
+  colaborador ve la de desempeño semanal en la app y da su acuse.
 * Con cuatro salidas en el día, la cola muestra las habitaciones en el orden en que salen los
   huéspedes.
 * Fotos y videos se envían y se ven en conversaciones internas y con huéspedes.

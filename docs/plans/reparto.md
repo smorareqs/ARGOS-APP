@@ -140,9 +140,9 @@ acuerdo y quien lo modifica lo anota en avance.md.
 
 | | Persona A | Persona B |
 | --- | --- | --- |
-| Migraciones | `shared/0006_task_areas`, `tenant/0011_hr_rotations_requests`, `tenant/0013_roster_plan` (cuadro armado, 2026-12-15) | `tenant/0012_task_queue_chat_media` |
-| Módulos backend | `authz` (roles Ama de llaves y Jefe de mantenimiento, permisos por área), `employees` (área, turnos, rotaciones, cuadro), `hr_requests` (nuevo: vacaciones, permisos, cambio de turno), `maintenance` (cronograma), `reservations` (marcar salida), `files` (`chat/photo`, `chat/video`) | `tasks` (área en el alcance, cola por orden de salida), `chat` (adjuntos), `notifications` (eventos de solicitudes y `roster.planned`) |
-| Frontend | WEB: menú, Itinerario "Hoy", Cronograma, Solicitudes, Turnos, adjuntos del chat | APP: cola y "Tomar la siguiente", "Ya salió", Mis turnos, Mis solicitudes, adjuntos del chat, inicio por rol |
+| Migraciones | `shared/0006_task_areas`, `tenant/0011_hr_rotations_requests`, `tenant/0013_roster_plan` (cuadro armado, 2026-12-15), `tenant/0014_evaluations` (2026-12-22) | `task_queue_chat_media` (ver §5) |
+| Módulos backend | `authz` (roles Ama de llaves y Jefe de mantenimiento, permisos por área), `employees` (área, turnos, rotaciones, cuadro), `hr_requests` (nuevo: vacaciones, permisos, cambio de turno), `maintenance` (cronograma), `reservations` (marcar salida), `files` (`chat/photo`, `chat/video`), `evaluations` (nuevo) | `tasks` (área en el alcance, cola por orden de salida), `chat` (adjuntos), `notifications` (eventos de solicitudes, `roster.planned` y `evaluation.*`) |
+| Frontend | WEB: menú, Itinerario "Hoy", Cronograma, Solicitudes, Turnos, Evaluaciones, adjuntos del chat | APP: cola y "Tomar la siguiente", "Ya salió", Mis turnos, Mis solicitudes, Mis evaluaciones, adjuntos del chat, inicio por rol |
 | Hito de integración | Salida marcada en web → habitación en la cola de la app; cambio de turno pedido en app → aprobado en web; video de la app visible en la web | |
 
 Detalle y contratos en [fase07.md](fase07.md).
@@ -167,8 +167,9 @@ Detalle y contratos en [fase07.md](fase07.md).
 | tenant | `0010_chat_locks` | B | 6 |
 | shared | `0006_task_areas` | A | 7 |
 | tenant | `0011_hr_rotations_requests` | A | 7 |
-| tenant | `0012_task_queue_chat_media` | B | 7 |
+| tenant | `0015_task_queue_chat_media` (antes `0012`; ver abajo) | B | 7 |
 | tenant | `0013_roster_plan` | A | 7 |
+| tenant | `0014_evaluations` | A | 7 |
 
 Las migraciones se aplican por número: cada migración de B de una fase va después de la
 de A de la misma fase (o de la anterior de B si A no tiene en esa fase, como en la 6) y
@@ -183,13 +184,18 @@ ya hay una posterior"). En una base que ya corrió la 0013 sin la 0012: `argos m
 (aplica 0012 y 0013). En bases nuevas no pasa nada.
 
 **Producción ya tiene la 0013 (2026-12-21).** Ahí no se puede revertir sin borrar los días armados:
-la `task_queue_chat_media` de B debe publicarse con un número nuevo (`0014`), no como `0012`.
+la `task_queue_chat_media` de B debe publicarse con un número nuevo, no como `0012`.
+
+**La 0014 la tomó `evaluations` (2026-12-22).** Estaba apartada para B, pero su migración aún no
+existe en `dev-chris`. La de B pasa a ser la `0015`. Si B publica la suya primero, se cambian los
+números: la que llega antes a `main` se queda con la 0014, porque el migrador no aplica un número
+menor que el último aplicado.
 
 ## 6. Módulos backend por dueño (resumen)
 
 | Persona A | Persona B |
 | --- | --- |
-| core, authz, auth, tenants, files, audit, properties, employees, checklists, sync, maintenance, alerts, reservations, guests, deposits, inspections, payroll, disciplinary, hr_requests, billing, api_keys, public | tasks, inventory, notifications, realtime, guest_access, security, parking, shared_areas, attendance, metrics, incentives, chat, locks |
+| core, authz, auth, tenants, files, audit, properties, employees, checklists, sync, maintenance, alerts, reservations, guests, deposits, inspections, payroll, disciplinary, hr_requests, evaluations, billing, api_keys, public | tasks, inventory, notifications, realtime, guest_access, security, parking, shared_areas, attendance, metrics, incentives, chat, locks |
 
 ## 7. Ritual mínimo
 
