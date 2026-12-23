@@ -45,6 +45,7 @@ import 'package:argos_app/features/tasks/presentation/pages/task_close_page.dart
 import 'package:argos_app/features/tasks/presentation/pages/task_detail_page.dart';
 import 'package:argos_app/features/tasks/presentation/pages/task_execution_page.dart';
 import 'package:argos_app/features/tasks/presentation/pages/task_form_page.dart';
+import 'package:argos_app/features/tasks/presentation/pages/task_queue_page.dart';
 import 'package:argos_app/features/tasks/presentation/pages/task_templates_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/attendance_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/disciplinary_page.dart';
@@ -128,6 +129,7 @@ GoRouter appRouter(Ref ref) {
         builder: (context, state) => const ComponentCatalogPage(),
       ),
       // Antes de /tasks/:id, para que "new" no se lea como un id.
+      GoRoute(path: '/tasks/queue', builder: (context, state) => const TaskQueuePage()),
       GoRoute(
         path: '/tasks/new',
         builder: (context, state) => TaskFormPage(

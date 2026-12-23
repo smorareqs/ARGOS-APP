@@ -101,6 +101,13 @@ class MorePage extends ConsumerWidget {
                     subtitle: 'Días y horas de cada persona',
                     onTap: () => context.push('/schedules'),
                   ),
+                if (session.permissions.contains('tasks.execute') || session.permissions.contains('tasks.assign'))
+                  AppListTile(
+                    icon: CustomIcons.checkOut,
+                    title: 'Cola de hoy',
+                    subtitle: 'Limpiezas en el orden en que salen los huéspedes',
+                    onTap: () => context.push('/tasks/queue'),
+                  ),
                 if (session.permissions.contains('hr.requests.own'))
                   AppListTile(
                     icon: CustomIcons.calendar,

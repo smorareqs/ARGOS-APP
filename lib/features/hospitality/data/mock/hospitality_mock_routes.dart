@@ -818,6 +818,9 @@ class _MockHospitality {
 
   bool _canCheckin(_Who who) => who.$3 == 'supervisor' || who.$3 == 'admin';
 
+  /// "Ya salió" (reservations.departure): seguridad y ama de llaves.
+  bool _canDepart(_Who who) => who.$3 == 'security' || who.$3 == 'housekeeper';
+
   MockResponse checkIn(MockRequest req, _Who who) {
     final s = _stay(req);
     if (s == null) return MockResponse.problem(404, 'La reserva no existe.');
@@ -846,7 +849,7 @@ class _MockHospitality {
   MockResponse checkOut(MockRequest req, _Who who) {
     final s = _stay(req);
     if (s == null) return MockResponse.problem(404, 'La reserva no existe.');
-    if (!_canCheckin(who)) return MockResponse.problem(403, 'No tienes permiso para hacer check-out.');
+    if (!_canCheckin(who) && !_canDepart(who)) return MockResponse.problem(403, 'No tienes permiso para hacer check-out.');
     if (s.status != 'checked_in') return MockResponse.problem(422, 'La reserva no está en un estado que permita esto.');
     s
       ..status = 'checked_out'

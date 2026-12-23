@@ -5,6 +5,7 @@ import 'package:argos_app/features/tasks/data/datasources/tasks_remote_datasourc
 import 'package:argos_app/features/uploads/data/mock/files_mock_routes.dart';
 
 part 'linens_mock.dart';
+part 'queue_mock.dart';
 
 /// Rutas simuladas de tareas e inventario (fase02 §4) con la misma forma
 /// que el backend real (`TaskRead`, `TaskDetail`, `MyInventory`).
@@ -20,6 +21,9 @@ void registerTasksMockRoutes(MockBackend backend, {DateTime Function()? clock}) 
     ..on('GET', '/tasks', api.list)
     ..on('GET', '/tasks/assignables', api.assignables)
     ..on('GET', '/tasks/default-checklist', api.defaultChecklist)
+    ..on('GET', '/tasks/queue', api.queue)
+    ..on('POST', '/tasks/queue/next', api.takeNext)
+    ..on('POST', '/tasks/{id}/ready', api.markReady)
     ..on('POST', '/tasks', api.create)
     ..on('PUT', '/tasks/{id}/helpers', api.helpers)
     ..on('PUT', '/tasks/{id}/checklist', api.checklist)

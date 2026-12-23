@@ -164,6 +164,15 @@ class _ItineraryPageState extends ConsumerState<ItineraryPage> {
           title: title,
           trailing: '${tasks.length} ${tasks.length == 1 ? 'tarea' : 'tareas'}',
         ),
+        if (DateUtils.isSameDay(_selectedDate, DateTime.now()) && tasks.any((t) => t.type != TaskType.maintenance))
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => context.push('/tasks/queue'),
+              icon: const Icon(CustomIcons.checkOut, size: 18),
+              label: const Text('Ver la cola de hoy, en orden de salida'),
+            ),
+          ),
         FilterChips<_AgendaFilter>(
           padding: EdgeInsets.zero,
           options: [
