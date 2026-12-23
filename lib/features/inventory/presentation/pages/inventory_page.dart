@@ -2,14 +2,19 @@ import 'package:argos_app/core/utils/date_labels.dart';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/inventory/data/inventory_repository.dart';
 import 'package:argos_app/features/inventory/models/my_inventory.dart';
+import 'package:argos_app/features/inventory/presentation/widgets/laundry_tab.dart';
+import 'package:argos_app/features/inventory/presentation/widgets/linens_tab.dart';
 import 'package:design_system/design_system.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-/// B9 · Inventario: mi custodia por categoría, "Sacar artículos" (B10) y
-/// "Solicitar reposición" (B11), y mis solicitudes con su estado.
+enum _Section { custody, linens, laundry }
+
+/// B9 · Inventario, en tres secciones. Mi custodia: mi custodia por categoría, "Sacar artículos" (B10) y
+/// "Solicitar reposición" (B11), y mis solicitudes con su estado. Blancos:
+/// disponibles y sus compras. Sucios: por lavar y en lavandería.
 class InventoryPage extends ConsumerStatefulWidget {
   const InventoryPage({super.key, this.showBack = false});
 
@@ -21,6 +26,7 @@ class InventoryPage extends ConsumerStatefulWidget {
 
 class _InventoryPageState extends ConsumerState<InventoryPage> {
   InventoryCategory? _filter;
+  var _section = _Section.custody;
 
   Future<void> _refresh() => ref.refresh(myInventoryProvider.future).then((_) {}, onError: (_) {});
 
@@ -196,8 +202,23 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                 ],
               ),
             ),
+            FilterChips<_Section>(
+              options: const [
+                FilterOption(value: _Section.custody, label: 'Mi custodia'),
+                FilterOption(value: _Section.linens, label: 'Blancos'),
+                FilterOption(value: _Section.laundry, label: 'Sucios'),
+              ],
+              selected: {_section},
+              // Siempre hay una sección: tocar la activa no la quita.
+              onChanged: (s) => setState(() => _section = s.firstOrNull ?? _section),
+            ),
+            const SizedBox(height: 4),
             Expanded(
-              child: RefreshIndicator(color: CustomColors.primary, onRefresh: _refresh, child: body),
+              child: switch (_section) {
+                _Section.custody => RefreshIndicator(color: CustomColors.primary, onRefresh: _refresh, child: body),
+                _Section.linens => const LinensTab(),
+                _Section.laundry => const LaundryTab(),
+              },
             ),
           ],
         ),

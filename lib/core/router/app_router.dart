@@ -26,6 +26,9 @@ import 'package:argos_app/features/shell/presentation/pages/home_shell_page.dart
 import 'package:argos_app/features/sync/presentation/pages/sync_page.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/inventory/presentation/pages/inventory_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/linen_detail_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/purchase_form_page.dart';
+import 'package:argos_app/features/inventory/presentation/pages/purchase_pages.dart';
 import 'package:argos_app/features/notifications/presentation/pages/notification_preferences_page.dart';
 import 'package:argos_app/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:argos_app/features/tickets/presentation/pages/report_ticket_page.dart';
@@ -132,6 +135,19 @@ GoRouter appRouter(Ref ref) {
         ),
       ),
       GoRoute(path: '/inventory', builder: (context, state) => const InventoryPage(showBack: true)),
+      GoRoute(
+        path: '/inventory/linens/:id',
+        builder: (context, state) => LinenDetailPage(itemId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/inventory/purchases', builder: (context, state) => const PurchasesPage()),
+      GoRoute(
+        path: '/inventory/purchases/new',
+        builder: (context, state) => PurchaseFormPage(itemId: state.uri.queryParameters['item']),
+      ),
+      GoRoute(
+        path: '/inventory/purchases/:id',
+        builder: (context, state) => PurchaseDetailPage(purchaseId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/sync', builder: (context, state) => const SyncPage()),
       // Fase 3: avisos e incidencias.
       GoRoute(

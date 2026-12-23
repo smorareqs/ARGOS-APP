@@ -1000,3 +1000,18 @@ Para B:
   vacíos ya no borran su correo ni su teléfono.
 * [B] iOS mínimo 15.5 (lo pide ML Kit); `ios/Podfile` ya va en el repositorio. Se queda en la versión
   0.16.0 del lector: desde la 0.17 pide Flutter 3.44. Pendiente: probar con varios DPI reales.
+
+### 2026-12-23 · Blancos, compras con factura y control de sucios
+
+* [B] **Inventario de blancos**: disponibles, en custodia, sucios y en lavandería (`GET /inventory/linens`).
+  Precio, lugar y fecha de la última compra solo con `inventory.costs`.
+* [B] **Compras** (`/inventory/purchases`, `inventory.costs`): fecha, lugar, precio por unidad, número y fotos o
+  PDF de la factura (`inventory/invoice`). Registrar suma a la bodega; anular resta y deja el historial. Las
+  cantidades no se editan: se anula y se registra otra.
+* [B] **Control de sucios** (`/inventory/laundry`): custodia o bodega → sucio → lavandería → limpio, o baja con
+  motivo. Lo sucio no cuenta como disponible. Aplica a artículos `washable` (los blancos, por defecto).
+* [B] Al cerrar una tarea, `custody[].soiled` dice cuánto de lo devuelto va sucio. En limpiezas la app propone
+  que todo lo devuelto va sucio y la persona lo baja.
+* [B] Migración `tenant/0017`. Los movimientos suman los tipos `soiled`, `wash`, `clean` y `discard`.
+
+**Para A:** la web ya nombra los movimientos nuevos; faltan ahí las pantallas de blancos, compras y sucios.

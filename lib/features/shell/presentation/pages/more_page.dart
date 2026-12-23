@@ -45,7 +45,7 @@ class MorePage extends ConsumerWidget {
                   AppListTile(
                     icon: CustomIcons.equipment,
                     title: 'Inventario',
-                    subtitle: 'Mi custodia, sacar artículos y reposición',
+                    subtitle: 'Mi custodia, blancos y control de sucios',
                     onTap: () => context.push('/inventory'),
                   ),
                 if (session.can('maintenance.read'))
