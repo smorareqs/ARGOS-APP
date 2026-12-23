@@ -57,7 +57,9 @@ class AppNotification {
     'maintenance_due' => CustomIcons.maintenance,
     'reservation_requested' || 'reservation_changed' || 'guest_checked_in' => CustomIcons.reservations,
     'checkout_alarm' => CustomIcons.alarm,
-    'attendance_justified' || 'attendance_justification_decided' || 'attendance_autoclosed' => CustomIcons.time,
+    'attendance_justified' || 'attendance_justification_decided' ||
+    'attendance_autoclosed' ||
+    'attendance_break_over' => CustomIcons.time,
     'payslip_available' => CustomIcons.reports,
     'disciplinary_notice' || 'disciplinary_acknowledged' => CustomIcons.info,
     'chat_message' => CustomIcons.chat,

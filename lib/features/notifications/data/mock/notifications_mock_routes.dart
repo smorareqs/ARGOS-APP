@@ -48,6 +48,7 @@ const _labels = {
   'checkout_alarm': 'Alarmas de check-out',
   'attendance_justified': 'Justificaciones de llegadas tarde',
   'attendance_justification_decided': 'Respuesta a mis justificaciones',
+  'attendance_break_over': 'Fin del desayuno o almuerzo',
   'payslip_available': 'Boletas de pago',
   'chat_message': 'Mensajes de chat',
 };

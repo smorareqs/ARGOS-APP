@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 /// Horas de entrada y salida del huésped, alarma de check-out, tolerancia de
-/// las llegadas tarde e instrucciones para el huésped.
+/// las llegadas tarde, tiempo de desayuno y almuerzo e instrucciones para el huésped.
 class HoursSettingsPage extends ConsumerStatefulWidget {
   const HoursSettingsPage({super.key});
 
@@ -141,6 +141,20 @@ class _HoursSettingsPageState extends ConsumerState<HoursSettingsPage> {
           _changes['late_grace_minutes'] as int? ?? config.lateGraceMinutes,
           const [0, 5, 10, 15, 30],
           zero: 'Ninguna',
+        ),
+        ..._minutes(
+          'Tiempo de desayuno',
+          'breakfast_minutes',
+          _changes['breakfast_minutes'] as int? ?? config.breakfastMinutes,
+          const [0, 15, 30, 45, 60],
+          zero: 'No se marca',
+        ),
+        ..._minutes(
+          'Tiempo de almuerzo',
+          'lunch_minutes',
+          _changes['lunch_minutes'] as int? ?? config.lunchMinutes,
+          const [0, 30, 45, 60, 90],
+          zero: 'No se marca',
         ),
         LabeledField(
           label: 'Instrucciones para el huésped',

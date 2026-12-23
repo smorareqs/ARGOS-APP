@@ -87,6 +87,20 @@ class MorePage extends ConsumerWidget {
                     onTap: () => context.push('/reports'),
                   ),
                 if (session.permissions.contains('hr.attendance.review')) const JustificationsTile(),
+                if (session.can('hr.attendance.manage') || session.can('tasks.assign'))
+                  AppListTile(
+                    icon: CustomIcons.team,
+                    title: 'Asistencia del equipo',
+                    subtitle: 'Entradas, desayuno, almuerzo y salidas',
+                    onTap: () => context.push('/attendance/team'),
+                  ),
+                if (session.can('users.manage') || session.can('hr.schedules.manage'))
+                  AppListTile(
+                    icon: CustomIcons.week,
+                    title: 'Horarios del personal',
+                    subtitle: 'Días y horas de cada persona',
+                    onTap: () => context.push('/schedules'),
+                  ),
                 if (session.permissions.contains('hr.requests.own'))
                   AppListTile(
                     icon: CustomIcons.calendar,

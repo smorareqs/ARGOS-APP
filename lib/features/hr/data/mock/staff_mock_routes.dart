@@ -11,6 +11,8 @@ import 'package:argos_app/features/tasks/data/mock/tasks_mock_routes.dart';
 void registerStaffMockRoutes(MockBackend backend, {DateTime Function()? clock}) {
   final api = _MockStaff(clock ?? DateTime.now);
   backend
+    ..on('GET', '/employees', api.auth(api.employees))
+    ..on('PUT', '/employees/{employee_id}/schedule', api.auth(api.setSchedule))
     ..on('GET', '/roster/me', api.auth(api.roster))
     ..on('GET', '/hr/leave-reasons', api.auth((req, who) => MockResponse.json({'items': _reasons})))
     ..on('GET', '/hr/vacation-balance', api.auth(api.balance))
@@ -74,6 +76,44 @@ class _MockStaff {
   DateTime get _today {
     final n = _now();
     return DateTime(n.year, n.month, n.day);
+  }
+
+  final _schedules = <String, List<Object?>>{
+    for (final (id, _, _) in _team)
+      'emp-$id': [
+        for (var d = 1; d <= 5; d++) {'weekday': d, 'starts_at': '07:00', 'ends_at': '15:00'},
+      ],
+    'emp-u-luis': [],
+  };
+
+  Map<String, dynamic> _employee((String, String, String) p) => {
+    'id': 'emp-${p.$1}',
+    'user_id': p.$1,
+    'full_name': p.$2,
+    'position': p.$3,
+    'termination_date': null,
+    'schedule': _schedules['emp-${p.$1}'],
+    'rotation': null,
+  };
+
+  MockResponse employees(MockRequest req, _Who who) => who.$3 == 'admin'
+      ? MockResponse.json({
+          'items': [for (final p in _team) _employee(p)],
+          'next_cursor': null,
+        })
+      : MockResponse.problem(403, 'No tienes permiso.');
+
+  MockResponse setSchedule(MockRequest req, _Who who) {
+    if (who.$3 != 'admin') return MockResponse.problem(403, 'No tienes permiso.');
+    final id = req.pathParams['employee_id'];
+    final person = _team.where((p) => 'emp-${p.$1}' == id).firstOrNull;
+    if (person == null) return MockResponse.problem(404, 'El colaborador no existe.');
+    final blocks = req.json['blocks'] as List;
+    if (blocks.any((b) => '${(b as Map)['starts_at']}'.compareTo('${b['ends_at']}') >= 0)) {
+      return MockResponse.problem(422, 'La hora de fin debe ser después de la de inicio.');
+    }
+    _schedules[id!] = blocks;
+    return MockResponse.json(_employee(person));
   }
 
   void _seed() {

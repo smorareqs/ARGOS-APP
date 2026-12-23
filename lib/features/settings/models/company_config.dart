@@ -10,6 +10,8 @@ class CompanyConfig {
     required this.checkoutTime,
     required this.checkoutAlarmMinutes,
     required this.lateGraceMinutes,
+    required this.breakfastMinutes,
+    required this.lunchMinutes,
     required this.guestInstructions,
     required this.sound,
     required this.personalSound,
@@ -22,6 +24,8 @@ class CompanyConfig {
     checkoutTime: '${json['checkout_time'] ?? '11:00'}',
     checkoutAlarmMinutes: (json['checkout_alarm_minutes'] as num?)?.toInt() ?? 30,
     lateGraceMinutes: (json['late_grace_minutes'] as num?)?.toInt() ?? 10,
+    breakfastMinutes: (json['breakfast_minutes'] as num?)?.toInt() ?? 30,
+    lunchMinutes: (json['lunch_minutes'] as num?)?.toInt() ?? 30,
     guestInstructions: '${json['guest_instructions'] ?? ''}',
     sound: NoticeSound.of(json['notification_sound'] as String?),
     personalSound: json['notification_sound_personal'] == true,
@@ -39,6 +43,10 @@ class CompanyConfig {
 
   /// Minutos de tolerancia antes de contar una llegada tarde.
   final int lateGraceMinutes;
+
+  /// Minutos de desayuno y de almuerzo del personal; 0 = no se marcan.
+  final int breakfastMinutes;
+  final int lunchMinutes;
   final String guestInstructions;
   final NoticeSound sound;
 

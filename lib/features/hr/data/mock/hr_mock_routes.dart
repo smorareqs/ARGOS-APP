@@ -17,6 +17,8 @@ void registerHrMockRoutes(MockBackend backend, {DateTime Function()? clock}) {
     ..on('GET', '/attendance/me', api.auth(api.myAttendance))
     ..on('POST', '/attendance/clock-in', api.auth((req, who) => api.clock(req, who, entering: true)))
     ..on('POST', '/attendance/clock-out', api.auth((req, who) => api.clock(req, who, entering: false)))
+    ..on('POST', '/attendance/breaks/start', api.auth(api.startBreak))
+    ..on('POST', '/attendance/breaks/end', api.auth(api.endBreak))
     ..on('GET', '/attendance/day', api.auth(api.day))
     ..on('GET', '/attendance/justifications', api.auth(api.justifications))
     ..on('POST', '/attendance/justifications/{id}/decide', api.auth(api.decideJustification))
@@ -44,8 +46,32 @@ class _Punch {
   String? inPhoto;
   String? outPhoto;
   Map<String, dynamic>? justification;
+  final breaks = <_Break>[];
 
   int? get minutes => clockOut?.difference(clockIn).inMinutes;
+}
+
+class _Break {
+  _Break(this.kind, this.start, {this.end});
+
+  final String kind;
+  final DateTime start;
+  DateTime? end;
+  bool unfinished = false;
+
+  Map<String, dynamic> toJson() {
+    final minutes = unfinished ? null : end?.difference(start).inMinutes;
+    return {
+      'id': 'brk-${start.microsecondsSinceEpoch}',
+      'kind': kind,
+      'started_at': start.toUtc().toIso8601String(),
+      'ended_at': end?.toUtc().toIso8601String(),
+      'allowed_minutes': 30,
+      'minutes': minutes,
+      'over_minutes': minutes == null ? 0 : max(0, minutes - 30),
+      'unfinished': unfinished,
+    };
+  }
 }
 
 class _MockHr {
@@ -79,7 +105,12 @@ class _MockHr {
       final lateBy = rnd.nextInt(10) == 0 ? 14 + rnd.nextInt(20) : rnd.nextInt(9) - 4;
       final cin = DateTime(d.year, d.month, d.day, 7).add(Duration(minutes: lateBy));
       final cout = DateTime(d.year, d.month, d.day, 15).add(Duration(minutes: rnd.nextInt(25) - 5));
-      out.add(_Punch('att-${who.$1}-${_seq++}', who.$1, who.$2, cin, clockOut: cout, lat: 14.5986, lng: -90.5094));
+      final p = _Punch('att-${who.$1}-${_seq++}', who.$1, who.$2, cin, clockOut: cout, lat: 14.5986, lng: -90.5094);
+      for (final (kind, hour) in const [('breakfast', 9), ('lunch', 12)]) {
+        final start = DateTime(d.year, d.month, d.day, hour, d.day % 7);
+        p.breaks.add(_Break(kind, start, end: start.add(Duration(minutes: (d.day + hour) % 11 == 0 ? 38 : 25 + d.day % 6))));
+      }
+      out.add(p);
     }
     return out;
   });
@@ -113,6 +144,7 @@ class _MockHr {
         _now().difference(p.clockIn) <= const Duration(days: 7) &&
         (p.justification == null || p.justification!['status'] == 'pending'),
     'off_schedule': false,
+    'breaks': [for (final b in p.breaks) b.toJson()],
   };
 
   bool _employee(_Who who) => who.$3 != 'owner';
@@ -138,6 +170,8 @@ class _MockHr {
       'late_count': items.where((p) => _late(p) && p.justification?['status'] != 'accepted').length,
       'excused_count': items.where((p) => _late(p) && p.justification?['status'] == 'accepted').length,
       'late_grace_minutes': 10,
+      'break_minutes': {'breakfast': 30, 'lunch': 30},
+      'breaks_over_count': items.expand((p) => p.breaks).where((b) => (b.toJson()['over_minutes'] as int) > 0).length,
       'schedule': [
         for (var w = 1; w <= 5; w++) {'weekday': w, 'starts_at': '07:00', 'ends_at': '15:00'},
       ],
@@ -164,6 +198,36 @@ class _MockHr {
     if (open == null) return MockResponse.problem(409, 'No tienes una entrada abierta. Marca tu entrada primero.');
     open.clockOut = now.isBefore(open.clockIn) ? open.clockIn : now;
     open.outPhoto = b['photo_file_id'] as String? ?? open.outPhoto;
+    for (final x in open.breaks.where((x) => x.end == null)) {
+      x
+        ..end = open.clockOut
+        ..unfinished = true;
+    }
+    return MockResponse.json(_json(open));
+  }
+
+  MockResponse startBreak(MockRequest req, _Who who) {
+    final open = _of(who).where((p) => p.clockOut == null).firstOrNull;
+    if (open == null) return MockResponse.problem(409, 'Marca tu entrada antes de salir a comer.');
+    if (open.breaks.any((b) => b.end == null)) {
+      return MockResponse.problem(409, 'Ya tienes una pausa en curso. Marca tu regreso primero.');
+    }
+    final kind = '${req.json['kind']}';
+    final today = _of(who).where((p) => _day(p.clockIn) == _day(open.clockIn));
+    if (today.expand((p) => p.breaks).any((b) => b.kind == kind)) return MockResponse.problem(409, 'Ya marcaste esta pausa hoy.');
+    open.breaks.add(_Break(kind, _now()));
+    return MockResponse.json(_json(open));
+  }
+
+  MockResponse endBreak(MockRequest req, _Who who) {
+    final open = _of(who).where((p) => p.clockOut == null).firstOrNull;
+    final b = open?.breaks.where((b) => b.end == null).firstOrNull;
+    if (open == null || b == null) return MockResponse.problem(409, 'No tienes una pausa en curso.');
+    if (_now().difference(b.start) < const Duration(minutes: 1)) {
+      open.breaks.remove(b);
+    } else {
+      b.end = _now();
+    }
     return MockResponse.json(_json(open));
   }
 
@@ -179,9 +243,13 @@ class _MockHr {
       final n = _now();
       final today = DateTime(n.year, n.month, n.day);
       if (!out.any((r) => r['user_id'] == 'u-ana')) {
-        out.add(_json(_Punch('att-demo-ana', 'u-ana', 'Ana López', today.add(const Duration(hours: 6, minutes: 56)))));
+        final ana = _Punch('att-demo-ana', 'u-ana', 'Ana López', today.add(const Duration(hours: 6, minutes: 56)))
+          ..breaks.add(_Break('breakfast', n.subtract(const Duration(minutes: 12))));
+        out.add(_json(ana));
       }
-      out.add(_json(_Punch('att-demo-marta', 'u-marta', 'Marta Díaz', today.add(const Duration(hours: 7, minutes: 21)))));
+      final marta = _Punch('att-demo-marta', 'u-marta', 'Marta Díaz', today.add(const Duration(hours: 7, minutes: 21)))
+        ..breaks.add(_Break('breakfast', today.add(const Duration(hours: 9)), end: today.add(const Duration(hours: 9, minutes: 37))));
+      out.add(_json(marta));
     }
     return MockResponse.json([
       for (final r in out) {...r, 'justification': null},

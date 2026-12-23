@@ -16,6 +16,34 @@ List<Map<String, dynamic>> _l(Object? v) => [
 ];
 List<String> _ls(Object? v) => [for (final it in v is List ? v : const []) '$it'];
 
+// ── Horario semanal de cada persona ──────────────────────
+
+/// Un tramo del horario: 0 = domingo … 6 = sábado, horas `HH:MM`.
+typedef ScheduleBlock = ({int weekday, String startsAt, String endsAt});
+
+/// Ficha laboral, solo lo que pide armar su horario (`GET /employees`).
+class StaffMember {
+  const StaffMember({required this.id, required this.fullName, required this.position, required this.schedule, this.rotating = false});
+
+  factory StaffMember.fromJson(Map<String, dynamic> j) => StaffMember(
+    id: _s(j['id']),
+    fullName: _s(j['full_name']),
+    position: _s(j['position']),
+    schedule: [
+      for (final b in _l(j['schedule'])) (weekday: _i(b['weekday']), startsAt: _s(b['starts_at']), endsAt: _s(b['ends_at'])),
+    ],
+    rotating: j['rotation'] is Map,
+  );
+
+  final String id;
+  final String fullName;
+  final String position;
+  final List<ScheduleBlock> schedule;
+
+  /// Tiene turnos rotativos: mandan sobre el horario semanal.
+  final bool rotating;
+}
+
 // ── Turnos ───────────────────────────────────────────────
 
 class Shift {
