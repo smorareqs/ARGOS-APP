@@ -16,6 +16,15 @@ void main() {
     expect(_labels('owner'), ['Mis propiedades', 'Reportes', 'Perfil']);
   });
 
+  test('roles de área de la fase 7', () {
+    expect(_labels('housekeeper'), ['Hoy', 'Equipo', 'Alertas', 'Más']);
+    expect(
+      _labels('housekeeper', permissions: {'reservations.read'}, features: {'reservations': true}),
+      ['Hoy', 'Equipo', 'Reservas', 'Alertas', 'Más'],
+    );
+    expect(_labels('maintenance_lead'), ['Hoy', 'Tickets', 'Equipo', 'Alertas', 'Más']);
+  });
+
   test('Reservas solo con la bandera del tenant y el permiso', () {
     const perms = {'reservations.read'};
     expect(
