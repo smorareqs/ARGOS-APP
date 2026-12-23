@@ -64,8 +64,8 @@ user_id)` y `UNIQUE (conversation_id, guest_id)` parciales.
 
 ### 3.1 Modelo
 
-`plans`: `key varchar(32) unique`, `name`, `price_monthly numeric(12,2)`,
-`price_yearly numeric(12,2)`, `currency char(3)`, `limits jsonb`
+`plans`: `key varchar(32) unique`, `name`, `price_monthly numeric(12,2) null`,
+`price_yearly numeric(12,2) null` (vacío = por definir, desde `shared/0007`), `currency char(3)`, `limits jsonb`
 (`max_properties`, `max_users`, `features: [...]`), `is_active`.
 
 `subscriptions`: `tenant_id FK unique`, `plan_id FK`, `cycle varchar(8) ('monthly',
@@ -135,7 +135,7 @@ Todo bajo `/api/v1`. Montos con IVA incluido (12 %: `subtotal + tax = total`). F
 **Plataforma** (administración de ARGOS)
 
 * `GET /platform/plans`, `POST /platform/plans` `{key, name, description?, price_monthly,
-  price_yearly, currency?, limits, sort_order?}` (clave repetida: 409), `PATCH /platform/plans/{id}`
+  price_yearly, currency?, limits, sort_order?}` (precios opcionales; clave repetida: 409), `PATCH /platform/plans/{id}`
   (`is_active: false` deja de ofrecerlo; quien lo tiene lo conserva).
 * `GET /platform/subscriptions?status=` (suspendidas y vencidas primero),
   `POST /platform/subscriptions/{id}/reactivate` `{days}` (activa y da `days` para pagar),
@@ -154,9 +154,14 @@ Idempotente por `(provider, id)`. Firma inválida 401, pasarela desconocida 404.
 
 **Reglas tal como quedaron**
 
-* Planes sembrados: Inicio (Q690/mes, 8 propiedades, 10 personas, reservas), Operación (Q1,450, 25,
-  30, reservas, parqueos, áreas comunes, nómina) y Completo (Q2,900, sin límites, todo). Anual = 10
-  mensualidades.
+* Planes sembrados: Inicio (8 propiedades, 10 personas, reservas), Operación (25, 30, reservas,
+  parqueos, áreas comunes, nómina) y Completo (sin límites, todo). **Los precios están por definir**
+  (2026-12-22, `shared/0007_plan_prices_optional`): los que se sembraron eran de ejemplo.
+* Plan sin precio: `price`, `price_monthly` y `price_yearly` llegan en `null` y se muestran como "—". No
+  se emite ninguna factura: ni al terminar la prueba, ni al renovar, ni al cambiar de plan (`checkout`
+  responde `succeeded` con "Listo: tu plan ahora es X." y la prueba sigue su curso).
+* Al crear un plan los precios son opcionales. En `PATCH /platform/plans/{id}`, omitirlos los deja igual
+  y `remove_prices: true` borra los dos. Al ponerles valor se cobra desde el siguiente período.
 * `billing_cycle` (diario, trabajo de plataforma): una prueba vencida abre el primer período y lo
   factura; un período vencido se renueva y factura (no a una empresa suspendida); la factura vence a los
   5 días: `past_due`, y tras `grace_days` (7) `suspended`. Cancelación programada: `cancelled` al

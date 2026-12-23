@@ -166,6 +166,7 @@ Detalle y contratos en [fase07.md](fase07.md).
 | tenant | `0009_attendance_metrics` | B | 5 |
 | tenant | `0010_chat_locks` | B | 6 |
 | shared | `0006_task_areas` | A | 7 |
+| shared | `0007_plan_prices_optional` | A | 7 |
 | tenant | `0011_hr_rotations_requests` | A | 7 |
 | tenant | `0015_task_queue_chat_media` (antes `0012`; ver abajo) | B | 7 |
 | tenant | `0013_roster_plan` | A | 7 |
