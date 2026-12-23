@@ -987,3 +987,16 @@ Para B:
   llave. Decisiones y referencias en `WEB/docs/DISENO.md`.
 
 **Para B:** si la app muestra el plan, `price` puede ser `null`.
+
+### 2026-12-23
+
+* [B] **Registro de huésped con foto del DPI.** En C7, "Llenar con foto del DPI" lee el frente y llena
+  número (CUI) y nombre; quien registra revisa y guarda. La lectura es dentro del teléfono con ML Kit
+  (`google_mlkit_text_recognition`): la foto no se manda a ningún servicio para leerla y funciona sin
+  internet. El CUI se comprueba con su dígito verificador y se avisa si no cuadra. Esa misma foto se
+  usa como frente en C8, así que después solo se pide el reverso.
+* [B] Corregido: la app buscaba al huésped repetido con `GET /guests?document=`, que el servidor no
+  conoce. Ahora usa `q` con el número sin espacios ni guiones. Al reutilizar a un huésped, los campos
+  vacíos ya no borran su correo ni su teléfono.
+* [B] iOS mínimo 15.5 (lo pide ML Kit); `ios/Podfile` ya va en el repositorio. Se queda en la versión
+  0.16.0 del lector: desde la 0.17 pide Flutter 3.44. Pendiente: probar con varios DPI reales.

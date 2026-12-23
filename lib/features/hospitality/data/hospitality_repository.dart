@@ -132,10 +132,11 @@ class HospitalityRepository {
 
   /// Huésped ya registrado con ese número de documento (C7).
   Future<StayGuest?> findByDocument(String number) async {
-    final m = _map(await _call(() => _dio.get<dynamic>('/guests', queryParameters: {'document': number.trim(), 'limit': 5})));
-    final items = _list(m['items']);
-    final n = number.trim().toUpperCase();
-    final hit = items.where((g) => '${g['document_number'] ?? ''}'.toUpperCase() == n).firstOrNull;
+    // El servidor guarda el número sin espacios ni guiones y lo busca con `q`.
+    String clean(Object? v) => '${v ?? ''}'.replaceAll(RegExp('[ -]'), '').toUpperCase();
+    final n = clean(number);
+    final m = _map(await _call(() => _dio.get<dynamic>('/guests', queryParameters: {'q': n, 'limit': 5})));
+    final hit = _list(m['items']).where((g) => clean(g['document_number']) == n).firstOrNull;
     return hit == null ? null : StayGuest.fromJson(hit);
   }
 

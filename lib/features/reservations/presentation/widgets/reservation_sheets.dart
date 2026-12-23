@@ -2,6 +2,9 @@ import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/hospitality/data/hospitality_repository.dart';
 import 'package:argos_app/features/hospitality/models/hospitality.dart';
 import 'package:argos_app/features/hospitality/models/reservation.dart';
+import 'package:argos_app/features/reservations/data/dpi_scanner.dart';
+import 'package:argos_app/features/tickets/presentation/widgets/draft_photos.dart';
+import 'package:argos_app/features/uploads/presentation/providers/upload_providers.dart';
 import 'package:design_system/design_system.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -238,6 +241,9 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
   late final _nationality = TextEditingController(text: widget.guest?.nationality);
   late var _type = widget.guest?.documentType ?? 'dpi';
   StayGuest? _existing;
+  Uint8List? _dpiPhoto;
+  var _reading = false;
+  String? _scanNote;
   var _busy = false;
   String? _error;
 
@@ -254,10 +260,58 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
   Future<void> _lookup() async {
     if (_editing || _number.text.trim().length < 4) return;
     try {
-      final hit = await ref.read(hospitalityRepositoryProvider).findByDocument(_number.text);
-      if (mounted) setState(() => _existing = hit);
+      final number = _number.text;
+      final hit = await ref.read(hospitalityRepositoryProvider).findByDocument(number);
+      // Si el número ya cambió, esta respuesta es de otra persona.
+      if (mounted && _number.text == number) setState(() => _existing = hit);
     } on Object {
       // Buscar es una ayuda: si falla, se registra como nuevo.
+    }
+  }
+
+  /// Foto del DPI → número y nombre en sus campos. Solo ayuda a escribir:
+  /// quien registra revisa y guarda.
+  Future<void> _scan() async {
+    final scanner = ref.read(dpiScannerProvider);
+    FocusScope.of(context).unfocus();
+    final photo = await scanner.takePhoto(context, propertyCode: widget.detail.reservation.propertyCode);
+    if (photo == null || !mounted) return;
+    setState(() {
+      _reading = true;
+      _scanNote = null;
+      _dpiPhoto = photo;
+    });
+    var note = 'No se pudo leer el DPI. Repite la foto con más luz y sin reflejos, o escribe los datos.';
+    try {
+      final data = await scanner.read(photo);
+      if (!mounted) return;
+      if (data.fullName != null) _name.text = data.fullName!;
+      if (data.number != null) {
+        _number.text = data.number!;
+        _existing = null;
+        // Con mala señal no se queda esperando: lo leído ya está en pantalla.
+        await _lookup().timeout(const Duration(seconds: 4), onTimeout: () {});
+        if (!mounted) return;
+        // Huésped que vuelve: su contacto ya está guardado.
+        if (_email.text.trim().isEmpty) _email.text = _existing?.email ?? '';
+        if (_phone.text.trim().isEmpty) _phone.text = _existing?.phone ?? '';
+      }
+      if (!data.isEmpty) {
+        note = switch (data) {
+          _ when data.number == null => 'Se leyó el nombre. Escribe el número de DPI.',
+          _ when !data.numberVerified => 'Revisa el número: puede tener un dígito mal leído.',
+          _ when data.fullName == null => 'Se leyó el número. Escribe el nombre.',
+          _ => 'Datos leídos del DPI. Revisa que estén bien antes de guardar.',
+        };
+      }
+    } on Object {
+      // Se queda el aviso de que no se pudo leer.
+    }
+    if (mounted) {
+      setState(() {
+        _reading = false;
+        _scanNote = note;
+      });
     }
   }
 
@@ -310,7 +364,31 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
                 primary: widget.detail.guests.isEmpty,
               );
         guestId = updated.guests.where((g) => !before.contains(g.id)).firstOrNull?.id ?? existing?.id ?? '';
-        if (existing != null) await repo.updateGuest(guestId, _fields());
+        // Lo que quedó vacío no borra lo que ya se sabía del huésped.
+        if (existing != null) {
+          await repo.updateGuest(guestId, {
+            for (final e in _fields().entries)
+              if (e.value != null) e.key: e.value,
+          });
+        }
+      }
+      // La foto que llenó los datos sirve de frente: solo falta el reverso.
+      final front = _type == 'dpi' ? _dpiPhoto : null;
+      if (photos && front != null && guestId.isNotEmpty) {
+        final draft = DraftPhotos('$guestId-front', entity: 'guest_document');
+        try {
+          await ref
+              .read(uploadQueueProvider)
+              .enqueue(
+                bytes: front,
+                module: 'guests',
+                kind: 'id_front',
+                entityType: draft.entityType,
+                entityId: draft.entityId,
+              );
+        } on Object {
+          // El huésped ya se guardó: el frente se toma en la pantalla siguiente.
+        }
       }
       HapticFeedback.selectionClick();
       if (!mounted) return;
@@ -357,6 +435,10 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
               selected: {_type},
               onChanged: (s) => setState(() => _type = s.isEmpty ? _type : s.first),
             ),
+            if (_type == 'dpi') ...[
+              const SizedBox(height: 12),
+              _ScanDpiCard(reading: _reading, note: _scanNote, onTap: _reading || _busy ? null : _scan),
+            ],
             const SizedBox(height: 12),
             LabeledField(
               label: _type == 'dpi' ? 'Número de DPI' : 'Número de pasaporte',
@@ -428,13 +510,79 @@ class _GuestSheetState extends ConsumerState<_GuestSheet> {
                 label: 'Guardar y fotografiar documento',
                 trailingIcon: CustomIcons.camera,
                 isLoading: _busy,
-                onPressed: () => _save(photos: true),
+                onPressed: _reading ? null : () => _save(photos: true),
               ),
               const SizedBox(height: 8),
-              TertiaryButton(label: 'Solo guardar', onPressed: _busy ? null : _save),
+              TertiaryButton(label: 'Solo guardar', onPressed: _busy || _reading ? null : _save),
             ] else
-              PrimaryButton(label: 'Guardar', isLoading: _busy, onPressed: _save),
+              PrimaryButton(label: 'Guardar', isLoading: _busy, onPressed: _reading ? null : _save),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScanDpiCard extends StatelessWidget {
+  const _ScanDpiCard({required this.reading, required this.note, required this.onTap});
+
+  final bool reading;
+  final String? note;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      child: Material(
+        color: CustomColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: CustomColors.secondary, width: 1.5),
+            ),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 28,
+                  height: 28,
+                  child: reading
+                      ? const Padding(
+                          padding: EdgeInsets.all(3),
+                          child: CircularProgressIndicator(strokeWidth: 2.5, color: CustomColors.secondary),
+                        )
+                      : const Icon(CustomIcons.camera, color: CustomColors.secondary, size: 26),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        reading
+                            ? 'Leyendo el DPI…'
+                            : (note == null ? 'Llenar con foto del DPI' : 'Repetir la foto del DPI'),
+                        style: CustomTypography.cardTitle.copyWith(fontSize: 15),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        reading
+                            ? 'Se lee en este teléfono.'
+                            : (note ?? 'Toma el frente y se llenan el número y el nombre.'),
+                        style: CustomTypography.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

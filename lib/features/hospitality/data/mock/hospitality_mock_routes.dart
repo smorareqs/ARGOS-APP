@@ -923,12 +923,12 @@ class _MockHospitality {
   }
 
   MockResponse findGuests(MockRequest req, _Who who) {
-    final q = (req.query['document'] ?? req.query['q'] ?? '').trim().toUpperCase();
+    final q = (req.query['q'] ?? '').trim().toUpperCase();
     if (q.isEmpty) return MockResponse.json({'items': [], 'next_cursor': null});
     return MockResponse.json({
       'items': [
         for (final g in _guests.values)
-          if ((g.docNumber ?? '').toUpperCase() == q || g.name.toUpperCase().contains(q)) _guestJson(g),
+          if ((g.docNumber ?? '').replaceAll(RegExp('[ -]'), '').toUpperCase().contains(q) || g.name.toUpperCase().contains(q)) _guestJson(g),
       ],
       'next_cursor': null,
     });
