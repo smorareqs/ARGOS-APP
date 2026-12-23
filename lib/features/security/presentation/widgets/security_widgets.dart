@@ -93,7 +93,7 @@ class StayCard extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(CustomIcons.chevronRight, color: CustomColors.textMuted, size: 20),
+          Icon(CustomIcons.chevronRight, color: CustomColors.textMuted, size: 20),
         ],
       ),
     );

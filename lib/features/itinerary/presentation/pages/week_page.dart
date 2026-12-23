@@ -440,7 +440,7 @@ class _DaySection extends StatelessWidget {
               child: Column(
                 children: [
                   for (final (i, t) in tasks.indexed) ...[
-                    if (i > 0) const Divider(height: 1, color: CustomColors.border),
+                    if (i > 0) Divider(height: 1, color: CustomColors.border),
                     _CompactTask(task: t, unsynced: unsynced.contains(t.id)),
                   ],
                 ],

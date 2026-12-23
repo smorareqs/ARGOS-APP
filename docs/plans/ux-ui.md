@@ -646,7 +646,7 @@ inspección"). Datos: `GET /reservations/{id}`.
 Formulario en hoja: nombre, correo, teléfono, tipo de documento (segmentado DPI /
 Pasaporte), número (`mono`), nacionalidad (solo pasaporte); "Fotografiar documento" →
 C8. Reutiliza huésped existente por número (chip "Ya registrado el 3 mar"). Datos:
-`POST /reservations/{id}/guests`, `GET /guests?document=`.
+`POST /reservations/{id}/guests`, `GET /guests?q=`.
 
 #### C8 · Captura de documento
 Ver 3.4. Dos pasos (frente, reverso) con progreso y vista previa.

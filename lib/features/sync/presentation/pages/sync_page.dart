@@ -64,7 +64,7 @@ class SyncPage extends ConsumerWidget {
             child: Column(
               children: [
                 for (final (i, a) in actions.indexed) ...[
-                  if (i > 0) const Divider(height: 1, color: CustomColors.divider),
+                  if (i > 0) Divider(height: 1, color: CustomColors.divider),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
                     child: Row(
@@ -99,7 +99,7 @@ class SyncPage extends ConsumerWidget {
                           TextButton(onPressed: () => outbox.retry(a.id), child: const Text('Reintentar')),
                           IconButton(
                             tooltip: 'Descartar',
-                            icon: const Icon(CustomIcons.close, color: CustomColors.textSecondary),
+                            icon: Icon(CustomIcons.close, color: CustomColors.textSecondary),
                             onPressed: () async {
                               final ok = await showConfirmSheet(
                                 context,

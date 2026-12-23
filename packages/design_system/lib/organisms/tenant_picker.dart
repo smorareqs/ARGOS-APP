@@ -102,7 +102,7 @@ class TenantPicker extends StatelessWidget {
             ),
           ),
           if (busy)
-            const SizedBox(
+            SizedBox(
               width: 22,
               height: 22,
               child: CircularProgressIndicator(
@@ -111,7 +111,7 @@ class TenantPicker extends StatelessWidget {
               ),
             )
           else
-            const Icon(
+            Icon(
               CustomIcons.chevronRight,
               color: CustomColors.textMuted,
             ),

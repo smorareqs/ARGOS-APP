@@ -9,6 +9,7 @@
 library;
 
 // ── Tokens ─────────────────────────────────────────────
+export 'tokens/brand_palette.dart';
 export 'tokens/custom_colors.dart';
 export 'tokens/custom_dimensions.dart';
 export 'tokens/custom_icons.dart';

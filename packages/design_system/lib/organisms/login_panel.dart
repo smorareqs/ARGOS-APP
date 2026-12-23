@@ -112,7 +112,7 @@ class LoginPanel extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               // Símbolo — la casa con greca, en blanco sobre el teal.
-              const ArgosLogo(
+              ArgosLogo(
                 showWordmark: false,
                 size: 78,
                 color: Colors.white,

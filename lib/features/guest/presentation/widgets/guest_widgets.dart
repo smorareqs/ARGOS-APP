@@ -19,7 +19,7 @@ class GuestHeader extends StatelessWidget {
         children: [
           IconButton(
             tooltip: 'Volver',
-            icon: const Icon(CustomIcons.arrowBack, color: CustomColors.primary),
+            icon: Icon(CustomIcons.arrowBack, color: CustomColors.primary),
             onPressed: () => context.canPop() ? context.pop() : context.go('/guest'),
           ),
           Expanded(

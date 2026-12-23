@@ -295,7 +295,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
     final controller = _controller;
     if (_problem != _Problem.none) return _buildProblem();
     if (controller == null || !controller.value.isInitialized) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(color: CustomColors.secondary),
       );
     }
@@ -509,7 +509,7 @@ class _CameraPageState extends State<CameraPage> with WidgetsBindingObserver {
                         color: CustomColors.surface,
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(
+                      child: Icon(
                         CustomIcons.close,
                         size: 14,
                         color: CustomColors.primary,
@@ -652,7 +652,7 @@ class _ShutterState extends State<_Shutter> {
                 color: widget.enabled ? Colors.white : const Color(0x66FFFFFF),
               ),
               child: widget.busy
-                  ? const Padding(
+                  ? Padding(
                       padding: EdgeInsets.all(18),
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,

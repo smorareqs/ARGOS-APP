@@ -110,7 +110,7 @@ class _AddPhotoTile extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(12),
-          child: const SizedBox(
+          child: SizedBox(
             width: 72,
             height: 72,
             child: Icon(

@@ -24,7 +24,7 @@ class TertiaryButton extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         backgroundColor: CustomColors.surface,
         foregroundColor: CustomColors.primary,
-        side: const BorderSide(color: CustomColors.borderField),
+        side: BorderSide(color: CustomColors.borderField),
         minimumSize: const Size(0, CustomDimensions.buttonHeightSm),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(CustomDimensions.radiusField),

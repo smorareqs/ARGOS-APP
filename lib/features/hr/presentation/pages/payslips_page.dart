@@ -120,8 +120,8 @@ class _LatestCard extends StatelessWidget {
                       style: CustomTypography.bodySmall.copyWith(color: Colors.white70),
                     ),
                   ),
-                  Text('Ver detalle', style: CustomTypography.label.copyWith(color: CustomColors.secondary)),
-                  const Icon(CustomIcons.chevronRight, color: CustomColors.secondary, size: 18),
+                  Text('Ver detalle', style: CustomTypography.label.copyWith(color: CustomColors.action)),
+                  Icon(CustomIcons.chevronRight, color: CustomColors.action, size: 18),
                 ],
               ),
             ],
@@ -204,7 +204,7 @@ class _Block extends StatelessWidget {
                 ],
               ),
             ),
-          const Divider(height: 18, color: CustomColors.divider),
+          Divider(height: 18, color: CustomColors.divider),
           Row(
             children: [
               Expanded(

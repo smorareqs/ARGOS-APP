@@ -97,7 +97,7 @@ class GuestAreasPage extends ConsumerWidget {
                           ],
                         ),
                       ),
-                      const Icon(CustomIcons.chevronRight, color: CustomColors.textMuted),
+                      Icon(CustomIcons.chevronRight, color: CustomColors.textMuted),
                     ],
                   ),
                 ),
@@ -201,7 +201,7 @@ class _GuestAreaPageState extends ConsumerState<GuestAreaPage> {
     final area = widget.area ?? areas?.areas.where((a) => a.id == widget.areaId).firstOrNull;
     final stay = ref.watch(guestStayProvider).valueOrNull;
     if (area == null || stay == null) {
-      return const Scaffold(
+      return Scaffold(
         backgroundColor: CustomColors.background,
         body: SafeArea(
           child: Center(child: CircularProgressIndicator(color: CustomColors.primary)),
@@ -237,7 +237,7 @@ class _GuestAreaPageState extends ConsumerState<GuestAreaPage> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(CustomIcons.info, color: CustomColors.primary, size: 20),
+                          Icon(CustomIcons.info, color: CustomColors.primary, size: 20),
                           const SizedBox(width: 10),
                           Expanded(child: Text(area.rules, style: CustomTypography.bodySmall.copyWith(height: 1.5))),
                         ],
@@ -347,7 +347,7 @@ class _SlotChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, border, note) = switch ((mine, selected, slot.available)) {
-      (true, _, _) => (CustomColors.secondary, CustomColors.onSecondary, CustomColors.secondary, 'Tuya'),
+      (true, _, _) => (CustomColors.action, CustomColors.onSecondary, CustomColors.secondary, 'Tuya'),
       (_, true, _) => (CustomColors.primary, Colors.white, CustomColors.primary, '${slot.left} libres'),
       (_, _, true) => (CustomColors.surface, CustomColors.primary, CustomColors.primary, '${slot.left} libres'),
       _ => (CustomColors.surfaceSoft, CustomColors.textMuted, CustomColors.border, slot.past ? 'Pasó' : 'Lleno'),

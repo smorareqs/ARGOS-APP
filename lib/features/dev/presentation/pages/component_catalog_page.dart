@@ -245,7 +245,7 @@ class _ComponentCatalogPageState extends ConsumerState<ComponentCatalogPage> {
         AppCard(
           padding: EdgeInsets.zero,
           child: Column(
-            children: const [
+            children: [
               NotificationTile(
                 icon: CustomIcons.today,
                 title: 'Nueva tarea: limpieza de salida',

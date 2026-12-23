@@ -76,6 +76,10 @@ flutter run --dart-define=ARGOS_MOCK=true
 Si usas un teléfono físico con el backend local, cambia `10.0.2.2` por la IP de tu
 computadora en la red Wi-Fi.
 
+**iPhone (Mac):** `ios/Podfile` ya está en el repositorio (iOS 15.5 o más nuevo). Si `git pull` dice
+que tu `ios/Podfile` se sobrescribiría, es el que Flutter creó en esa Mac: renómbralo
+(`mv ios/Podfile ios/Podfile.viejo`), repite el `git pull` y corre `cd ios && pod install --repo-update`.
+
 ## 4. Antes de subir cambios
 
 ```sh

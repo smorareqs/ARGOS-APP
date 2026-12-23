@@ -92,7 +92,7 @@ class TicketCard extends StatelessWidget {
                           const SizedBox(height: 10),
                           Row(
                             children: [
-                              const Icon(CustomIcons.time, size: 14, color: CustomColors.textMuted),
+                              Icon(CustomIcons.time, size: 14, color: CustomColors.textMuted),
                               const SizedBox(width: 4),
                               Flexible(
                                 child: Text(
@@ -106,7 +106,7 @@ class TicketCard extends StatelessWidget {
                               ),
                               if (t.photosCount > 0) ...[
                                 const SizedBox(width: 12),
-                                const Icon(CustomIcons.photo, size: 14, color: CustomColors.textMuted),
+                                Icon(CustomIcons.photo, size: 14, color: CustomColors.textMuted),
                                 const SizedBox(width: 4),
                                 Text('${t.photosCount}', style: CustomTypography.bodySmall),
                               ],

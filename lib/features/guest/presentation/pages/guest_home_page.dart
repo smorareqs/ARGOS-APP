@@ -377,7 +377,7 @@ class _LockCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Icon(CustomIcons.key, color: CustomColors.primary),
+                Icon(CustomIcons.key, color: CustomColors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
