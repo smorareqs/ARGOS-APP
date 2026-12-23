@@ -927,3 +927,30 @@ Para B:
 * El CI de `main` sale en rojo por dos causas conocidas, ninguna es una prueba fallida: golangci-lint marca
   103 avisos (75 en archivos de B; el resto, de la fase 7 de A) y `go test -race` pasa del límite de 10
   minutos por paquete. En local, las 88 pruebas de integración y las unitarias pasan.
+
+### 2026-12-22 · Marca por empresa
+
+* [A] **Cada empresa puede poner su marca** (lo pidió el cliente): logo horizontal, logo cuadrado y
+  cuatro colores (principal, botones, acento y fondo). Se cambia en la web, en Configuración → Marca,
+  con vista previa en vivo. Quien no la configura sigue viendo ARGOS.
+* [A] Con marca propia, la barra muestra el logo de la empresa y al lado "Con tecnología de ARGOS". En
+  móvil la firma pasa al pie del menú.
+* [A] Los demás tonos se derivan de esos cuatro colores, y los de estado no cambian. La API rechaza
+  colores que no se lean (contraste menor a 4.5:1). Sin migración: vive en `shared.tenants.settings`.
+* [A] La landing, el acceso y la administración de ARGOS conservan siempre la marca de ARGOS. Los
+  correos y los PDF (boletas y facturas) también, por ahora.
+* [A] Garrent usa la marca **Entre Arenas** de su guía: `#12304E` en títulos y botones, `#709AA4` de
+  acento y `#F4F3F2` de fondo. El `#709AA4` no sirve para botones (3.1:1 con texto blanco). Las
+  tipografías de la guía (Span y Verdana) no se aplicaron.
+
+**Para B: la marca en la app**
+
+* Contrato en fase01.md §3.7, "Marca de la empresa": `tenant.brand` y `tenant.wordmark_url` en
+  `GET /auth/me`. Si son `null`, el tema queda como está.
+* Tonos derivados, para que coincida con la web (mezclas en OKLab; en `argos-tokens.css`, bloque
+  `:root[data-brand]`): fondo de botón secundario = `primary` al 9 % sobre blanco; acento claro =
+  `accent` al 62 % sobre blanco; superficie suave = `background` al 40 % sobre blanco; bordes =
+  `background` con 5 a 9 % de negro.
+* `wordmark_url` va firmado y vence a las 12 h: hay que guardar la imagen por archivo, no por URL, para
+  que se vea sin conexión.
+* Al cambiar de empresa o cerrar sesión se vuelve al tema de ARGOS antes de aplicar otro.

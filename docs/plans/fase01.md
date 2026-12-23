@@ -466,7 +466,8 @@ es `true`):
 ```json
 {
   "user": {"id": "…", "email": "ana@garrent.gt", "full_name": "Ana López", "totp_enabled": false},
-  "tenant": {"id": "…", "name": "Garrent", "logo_url": null, "timezone": "America/Guatemala",
+  "tenant": {"id": "…", "name": "Garrent", "logo_url": null, "wordmark_url": null, "brand": null,
+             "timezone": "America/Guatemala",
              "currency": "GTQ", "features": {"reservations": true, "parking": false,
              "shared_areas": true, "guest_chat": false}},
   "role": {"key": "cleaner", "name": "Colaborador de limpieza"},
@@ -547,11 +548,30 @@ puede dar un permiso que no tiene, salvo los de alcance propio (`*.own`).
 
 | Endpoint | Cuerpo | Respuestas |
 | --- | --- | --- |
-| `GET /tenants/{id}/settings` | — | 200 `{name, legal_name, nit, logo_url, timezone, currency, checkin_time, checkout_time, checkout_alarm_minutes, guest_instructions, features}` (por defecto 15:00 / 11:00 / 30 min) |
-| `PATCH /tenants/{id}/settings` | cualquiera de los campos anteriores salvo `logo_url` y `features`; `logo_file_id` (archivo `tenant/logo` ya confirmado) o `remove_logo: true` | 200 · 422 por campo (`body.checkin_time`, `body.timezone`…). Las banderas son de solo lectura: las cambia la plataforma |
+| `GET /tenants/{id}/settings` | — | 200 `{name, legal_name, nit, logo_url, wordmark_url, brand, timezone, currency, checkin_time, checkout_time, checkout_alarm_minutes, guest_instructions, features}` (por defecto 15:00 / 11:00 / 30 min) |
+| `PATCH /tenants/{id}/settings` | cualquiera de los campos anteriores salvo `logo_url`, `wordmark_url` y `features`; `logo_file_id` (archivo `tenant/logo` ya confirmado) o `remove_logo: true`; `wordmark_file_id` (archivo `tenant/wordmark`) o `remove_wordmark: true`; `brand` (los cuatro colores juntos) o `remove_brand: true` | 200 · 422 por campo (`body.checkin_time`, `body.timezone`…). Las banderas son de solo lectura: las cambia la plataforma |
 
 `/auth/me` y la respuesta de sesión traen ahora `logo_url` / `tenant_logo_url`
 firmados por 12 h (null si la empresa no subió logo).
+
+**Marca de la empresa** (2026-12-22). Sin marca, `brand` y `wordmark_url` son `null` y se usa el
+aspecto de ARGOS. Con marca, `GET /auth/me` (en `tenant`) y `GET /tenants/{id}/settings` traen:
+
+```json
+"wordmark_url": "https://…",
+"brand": {"primary": "#12304E", "accent": "#709AA4", "action": "#12304E", "background": "#F4F3F2"}
+```
+
+| Campo | Uso | Regla (422 en `body.brand.<campo>`) |
+| --- | --- | --- |
+| `primary` | Títulos, texto fuerte, íconos | 4.5:1 o más sobre blanco |
+| `accent` | Indicadores, foco, gráficos; nunca texto | `#RRGGBB` válido |
+| `action` | Botón principal (texto blanco) y enlaces | 4.5:1 o más sobre blanco |
+| `background` | Fondo de las pantallas | Tono claro (1.35:1 o menos contra blanco) |
+
+Los colores de estado (éxito, aviso, peligro, atraso) no se personalizan. El logo horizontal
+(`wordmark_url`) va en la barra superior; el cuadrado (`logo_url`), en el selector de empresa.
+Dondequiera que salga la marca de la empresa va también la firma "Con tecnología de ARGOS".
 
 **Archivos** (§3.8; cualquier sesión dentro de una empresa; el permiso depende del
 tipo de archivo):
@@ -563,7 +583,7 @@ tipo de archivo):
 | **`POST /files/{id}/confirm`** | — | 200 `{id, module, kind, content_type, size_bytes, status: "ready", created_at}` · 422 si aún no se subió o no coincide |
 | **`GET /files/{id}/url`** | — | 200 `{url, expires_at}` (5 min) · 404 |
 
-Tipos registrados en esta fase: `tenant/logo` (PNG, JPG o WebP, 2 MB, sube quien tiene
+Tipos registrados en esta fase: `tenant/logo` y `tenant/wordmark` (PNG, JPG o WebP, 2 MB, sube quien tiene
 `tenant.settings`). Cada fase agrega los suyos en `internal/modules/files` (`Rules`):
 la app de B pedirá, por ejemplo, `tasks/before` y `tasks/after` en la fase 2.
 Diferencia con el plan: la subida es un PUT prefirmado con `Content-Length` firmado
