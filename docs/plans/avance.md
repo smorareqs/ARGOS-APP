@@ -1041,6 +1041,30 @@ Para B:
 **Para A:** la web aún no muestra ni decide justificaciones; `GET /attendance` ya trae `justification`,
 `minutes_late` y `scheduled_start_at` en cada marcaje.
 
+### 2026-12-23 · Desayuno, almuerzo y horario por persona
+
+* [B] **El desayuno y el almuerzo se marcan en Asistencia**, con la entrada abierta: "Empezar" y "Ya
+  regresé". Uno de cada uno por día y uno a la vez. La app dice cuánto queda y al cumplirse llega un aviso
+  (`attendance_break_over`). Una pausa de menos de un minuto se borra: fue un toque por error.
+* [B] **El tiempo es de la empresa**: `breakfast_minutes` y `lunch_minutes` en `/tenants/{id}/settings` (30 y
+  30 por defecto, 0 = no se marca), en Configuración → Horarios y reglas. Cada pausa guarda los minutos que
+  valían al empezarla.
+* [B] **No cambian `worked_minutes` ni la nómina.** Quien sale sin marcar el regreso queda "sin regreso",
+  sin minutos de más. Corregir las horas de un marcaje ajusta sus pausas.
+* [B] **Mientras come no corre su tiempo en las tareas**; al marcar el regreso sigue.
+* [B] **Más → Asistencia del equipo**: entrada, comidas y salida de cada persona, por día
+  (`hr.attendance.manage` o `tasks.assign`). En Equipo también se ve quién está comiendo.
+* [B] **Más → Horarios del personal**: días y horas de cada persona, con el `PUT /employees/{id}/schedule`
+  que ya existía. Ahora lo acepta también con `hr.schedules.manage`. La rotación y el cuadro de turnos de la
+  web siguen mandando sobre este horario.
+* [B] Corregido: Mis turnos, Solicitudes, Evaluaciones, Plantillas de tareas y Checklists volvían al inicio
+  al abrirlas, porque sus rutas no estaban permitidas en `router_notifier.dart`.
+* [B] Migración `tenant/0021_attendance_breaks`; va después de la 0019 y la 0020.
+* API: `POST /attendance/breaks/start` y `/end`; cada marcaje trae `breaks`, y `GET /attendance/me` trae
+  `break_minutes` y `breaks_over_count`.
+
+**Para A:** la web aún no muestra las pausas ni los dos campos nuevos de la configuración.
+
 ### 2026-12-23 · Configuración por el administrador (fase08.md)
 
 * [B] **Más → Configuración** en la app: roles y permisos, colores, sonido de los avisos y horarios. Cada parte
@@ -1053,6 +1077,11 @@ Para B:
 * [B] Web: pestaña Avisos, tolerancia de llegadas tarde, permisos de los roles del sistema editables y cada
   pestaña según su permiso.
 * [B] Migración `shared/0008_role_overrides_sound` (la carpeta es de A; se avisó en reparto.md).
+
+* [B] **Tiempo de cada integrante** (`fase08.md`, migración `0020_task_work_times`). La limpieza en equipo
+  cuenta para todos, cada quien con su propio tiempo. El supervisor puede devolver solo un área y la
+  corrección se le suma solo a quien la hizo. Se ve en el detalle de la tarea, en Mis métricas y en
+  Métricas del equipo. La web muestra los minutos corrigiendo en su tablero.
 
 ### 2026-12-23 · La empresa empieza vacía y el cliente arma lo suyo (fase08.md §2.1)
 

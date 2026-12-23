@@ -57,6 +57,8 @@ import 'package:argos_app/features/hr/presentation/pages/metrics_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/payslips_page.dart';
 import 'package:argos_app/features/hr/presentation/pages/requests_pages.dart';
 import 'package:argos_app/features/hr/presentation/pages/roster_page.dart';
+import 'package:argos_app/features/hr/presentation/pages/schedules_pages.dart';
+import 'package:argos_app/features/hr/presentation/pages/team_attendance_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -292,6 +294,9 @@ GoRouter appRouter(Ref ref) {
       // Fase 5: asistencia, boletas, disciplina, métricas y reportes.
       GoRoute(path: '/attendance', builder: (context, state) => const AttendancePage()),
       GoRoute(path: '/attendance/justifications', builder: (context, state) => const JustificationsPage()),
+      GoRoute(path: '/attendance/team', builder: (context, state) => const TeamAttendancePage()),
+      GoRoute(path: '/schedules', builder: (context, state) => const SchedulesPage()),
+      GoRoute(path: '/schedules/:id', builder: (context, state) => ScheduleEditorPage(id: state.pathParameters['id']!)),
       GoRoute(
         path: '/payslips',
         builder: (context, state) => PayslipsPage(openId: state.uri.queryParameters['entry']),

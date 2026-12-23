@@ -19,6 +19,28 @@ class StaffRepository {
 
   // ── Solicitudes ──────────────────────────────────────────
 
+  /// Personal activo con su horario semanal (users.manage o hr.schedules.manage).
+  Future<List<StaffMember>> staff() async => [
+    for (final it in _items(await _call(() => _dio.get<dynamic>('/employees'))))
+      if (it['termination_date'] == null) StaffMember.fromJson(it),
+  ];
+
+  /// Reemplaza el horario semanal completo.
+  Future<StaffMember> setSchedule(String id, List<ScheduleBlock> blocks) async => StaffMember.fromJson(
+    _map(
+      await _call(
+        () => _dio.put<dynamic>(
+          '/employees/$id/schedule',
+          data: {
+            'blocks': [
+              for (final b in blocks) {'weekday': b.weekday, 'starts_at': b.startsAt, 'ends_at': b.endsAt},
+            ],
+          },
+        ),
+      ),
+    ),
+  );
+
   Future<List<EmployeeRequest>> requests({bool mine = true, String? status}) async => [
     for (final it in _items(await _call(() => _dio.get<dynamic>('/hr/requests', queryParameters: {if (mine) 'mine': true, 'status': ?status}))))
       EmployeeRequest.fromJson(it),
@@ -134,6 +156,8 @@ final myRosterProvider = FutureProvider.autoDispose<Roster>((ref) {
   _refreshOn(ref, (t) => t.startsWith('roster') || t.startsWith('hr_request'));
   return ref.watch(staffRepositoryProvider).myRoster();
 });
+
+final staffListProvider = FutureProvider.autoDispose<List<StaffMember>>((ref) => ref.watch(staffRepositoryProvider).staff());
 
 final myRequestsProvider = FutureProvider.autoDispose<List<EmployeeRequest>>((ref) {
   _refreshOn(ref, (t) => t.startsWith('hr_request'));

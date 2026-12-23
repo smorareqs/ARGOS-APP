@@ -121,6 +121,54 @@ class LateJustification {
   String get reasonLabel => lateReasons[reason] ?? 'Otro';
 }
 
+/// Desayuno o almuerzo marcado dentro de la jornada.
+class WorkBreak {
+  const WorkBreak({
+    required this.kind,
+    required this.startedAt,
+    required this.allowedMinutes,
+    this.endedAt,
+    this.minutes,
+    this.overMinutes = 0,
+    this.unfinished = false,
+  });
+
+  factory WorkBreak.fromJson(Map<String, dynamic> j) => WorkBreak(
+    kind: _s(j['kind'], 'lunch'),
+    startedAt: _t(j['started_at']) ?? DateTime(1970),
+    endedAt: _t(j['ended_at']),
+    allowedMinutes: _i(j['allowed_minutes']),
+    minutes: j['minutes'] is num ? _i(j['minutes']) : null,
+    overMinutes: _i(j['over_minutes']),
+    unfinished: _b(j['unfinished']),
+  );
+
+  /// `breakfast` o `lunch`.
+  final String kind;
+  final DateTime startedAt;
+  final DateTime? endedAt;
+
+  /// Los minutos que daba la empresa al empezarla.
+  final int allowedMinutes;
+
+  /// Lo que duró; null si está en curso o no marcó el regreso.
+  final int? minutes;
+  final int overMinutes;
+
+  /// Salió sin marcar el regreso.
+  final bool unfinished;
+
+  bool get running => endedAt == null;
+  String get label => breakLabel(kind);
+
+  int minutesAt(DateTime now) => minutes ?? now.difference(startedAt).inMinutes.clamp(0, 24 * 60);
+
+  /// Minutos de más hasta [now] si sigue en curso.
+  int overAt(DateTime now) => running ? (minutesAt(now) - allowedMinutes).clamp(0, 24 * 60) : overMinutes;
+}
+
+String breakLabel(String kind) => kind == 'breakfast' ? 'Desayuno' : 'Almuerzo';
+
 class AttendanceRecord {
   const AttendanceRecord({
     required this.id,
@@ -142,6 +190,7 @@ class AttendanceRecord {
     this.minutesLate,
     this.justification,
     this.canJustify = false,
+    this.breaks = const [],
   });
 
   factory AttendanceRecord.fromJson(Map<String, dynamic> j) => AttendanceRecord(
@@ -166,6 +215,7 @@ class AttendanceRecord {
         ? LateJustification.fromJson(Map<String, dynamic>.from(j['justification'] as Map))
         : null,
     canJustify: _b(j['can_justify']),
+    breaks: [for (final it in _l(j['breaks'])) WorkBreak.fromJson(it)],
   );
 
   final String id;
@@ -195,7 +245,9 @@ class AttendanceRecord {
 
   /// Puede justificar esta llegada (o corregir lo que escribió).
   final bool canJustify;
+  final List<WorkBreak> breaks;
 
+  WorkBreak? get runningBreak => breaks.where((b) => b.running).firstOrNull;
   bool get open => clockOut == null;
   bool get manual => source == 'manual';
 
@@ -224,6 +276,8 @@ class AttendanceMonth {
     this.lateCount = 0,
     this.excusedCount = 0,
     this.graceMinutes = 10,
+    this.breakMinutes = const {},
+    this.breaksOver = 0,
     this.schedule = const [],
   });
 
@@ -236,6 +290,12 @@ class AttendanceMonth {
     lateCount: _i(j['late_count']),
     excusedCount: _i(j['excused_count']),
     graceMinutes: j['late_grace_minutes'] is num ? _i(j['late_grace_minutes']) : 10,
+    breakMinutes: {
+      if (j['break_minutes'] case final Map<dynamic, dynamic> m)
+        for (final kind in const ['breakfast', 'lunch'])
+          if (_i(m[kind]) > 0) kind: _i(m[kind]),
+    },
+    breaksOver: _i(j['breaks_over_count']),
     schedule: [for (final it in _l(j['schedule'])) ScheduleSlot.fromJson(it)],
   );
 
@@ -253,6 +313,12 @@ class AttendanceMonth {
 
   /// Tolerancia de la empresa, en minutos.
   final int graceMinutes;
+
+  /// Minutos que da la empresa por pausa; las que no se marcan no vienen.
+  final Map<String, int> breakMinutes;
+
+  /// Pausas del mes que pasaron del tiempo.
+  final int breaksOver;
   final List<ScheduleSlot> schedule;
 
   /// Horario de ese día ("07:00 – 15:00"), o null si no le toca.
@@ -430,6 +496,15 @@ class DisciplinaryAction {
 
 // ── Métricas ─────────────────────────────────────────────
 
+/// Lo que tarda una persona en su área de las limpiezas en equipo.
+class AreaTime {
+  const AreaTime(this.area, this.cleanings, this.avgMinutes);
+
+  final String area;
+  final int cleanings;
+  final int avgMinutes;
+}
+
 class PersonMetrics {
   const PersonMetrics({
     required this.id,
@@ -445,6 +520,9 @@ class PersonMetrics {
     this.tickets = 0,
     this.rank = 0,
     this.rankOf = 0,
+    this.teamCleanings = 0,
+    this.reworkMinutes = 0,
+    this.areas = const [],
   });
 
   factory PersonMetrics.fromJson(Map<String, dynamic> j) => PersonMetrics(
@@ -461,6 +539,9 @@ class PersonMetrics {
     tickets: _i(j['tickets_reported']),
     rank: _i(j['rank']),
     rankOf: _i(j['rank_of']),
+    teamCleanings: _i(j['team_cleanings']),
+    reworkMinutes: _i(j['rework_minutes']),
+    areas: [for (final a in _l(j['areas'])) AreaTime(_s(a['area']), _i(a['cleanings']), _i(a['avg_minutes']))],
   );
 
   final String id;
@@ -476,6 +557,13 @@ class PersonMetrics {
   final int tickets;
   final int rank;
   final int rankOf;
+
+  /// De sus limpiezas, cuántas fueron en equipo.
+  final int teamCleanings;
+
+  /// Tiempo corrigiendo lo que le devolvieron.
+  final int reworkMinutes;
+  final List<AreaTime> areas;
 }
 
 class DayCount {

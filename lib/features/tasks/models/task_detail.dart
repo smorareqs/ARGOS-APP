@@ -1,5 +1,6 @@
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/tasks/models/task_team.dart';
+import 'package:argos_app/features/tasks/models/task_work.dart';
 
 /// Tipo de foto de un punto del checklist (regla de archivos `tasks/*`).
 enum PhotoKind {
@@ -149,6 +150,10 @@ class TaskDetail {
     required this.canManage,
     bool? canClose,
     this.myHelperId,
+    this.viewerId,
+    this.work = const [],
+    this.returnedAreas = const [],
+    this.returnedTo = const [],
     this.raw = const {},
   }) : canClose = canClose ?? canExecute;
 
@@ -166,6 +171,13 @@ class TaskDetail {
     canManage: json['can_manage'] as bool? ?? false,
     canClose: json['can_close'] as bool?,
     myHelperId: json['my_helper_id'] as String?,
+    viewerId: json['viewer_id'] as String?,
+    work: [
+      for (final w in (json['work'] as List? ?? const []).whereType<Map>())
+        TaskWork.fromJson(Map<String, dynamic>.from(w)),
+    ],
+    returnedAreas: [for (final a in (json['returned_areas'] as List? ?? const [])) '$a'],
+    returnedTo: [for (final u in (json['returned_to'] as List? ?? const [])) '$u'],
     raw: json,
   );
 
@@ -180,6 +192,37 @@ class TaskDetail {
 
   /// Id de quien consulta si es subempleado de la tarea.
   final String? myHelperId;
+
+  /// Id de quien consulta.
+  final String? viewerId;
+
+  /// Tiempo de cada persona. Un subempleado solo recibe el suyo.
+  final List<TaskWork> work;
+
+  /// Áreas devueltas para corregir; vacío si se devolvió toda la tarea.
+  final List<String> returnedAreas;
+
+  /// A quiénes les toca corregirlas; vacío: a todo el equipo.
+  final List<String> returnedTo;
+
+  /// Tiempo de quien consulta en esta tarea.
+  TaskWork? get myWork => work.where((w) => w.userId == viewerId).firstOrNull;
+
+  /// Es el encargado de un equipo.
+  bool get isTeamLead => summary.helpers.isNotEmpty && viewerId != null && summary.assigneeId == viewerId;
+
+  /// A quien consulta le toca trabajar (tras una devolución por área, solo a
+  /// quienes les devolvieron la suya).
+  bool get isMyTurn => returnedTo.isEmpty || returnedTo.contains(viewerId);
+
+  /// Nombres de a quienes les toca corregir.
+  List<String> get returnedNames => [
+    for (final id in returnedTo)
+      if (id == summary.assigneeId)
+        summary.assigneeName ?? ''
+      else
+        ...summary.helpers.where((h) => h.userId == id).map((h) => h.name),
+  ];
 
   /// Quien consulta, si es subempleado.
   TaskHelper? get me => summary.helpers.where((h) => h.userId == myHelperId).firstOrNull;

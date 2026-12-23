@@ -57,7 +57,7 @@ const settingSections = [
     route: '/settings/hours',
     icon: CustomIcons.time,
     title: 'Horarios y reglas',
-    detail: 'Entrada, salida, llegadas tarde y huéspedes',
+    detail: 'Llegadas tarde, desayuno, almuerzo y huéspedes',
   ),
   SettingSection(
     permission: 'tasks.templates',

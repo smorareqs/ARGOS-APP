@@ -215,7 +215,17 @@ class _Punch extends StatelessWidget {
   Widget build(BuildContext context) {
     final open = records.where((r) => r.open).firstOrNull;
     final last = records.lastOrNull;
-    final (color, text) = open != null
+    final now = DateTime.now();
+    final pause = open?.runningBreak;
+    final over = pause?.overAt(now) ?? 0;
+    final (color, text) = pause != null
+        ? (
+            over > 0 ? CustomColors.warning : CustomColors.secondary,
+            over > 0
+                ? '${pause.label}: se pasó ${durationLabel(over)}'
+                : '${pause.label} desde ${hm(pause.startedAt)}',
+          )
+        : open != null
         ? (CustomColors.success, 'Entró ${hm(open.clockIn)}')
         : last != null
         ? (CustomColors.textSecondary, 'Salió ${hm(last.clockOut!)}')

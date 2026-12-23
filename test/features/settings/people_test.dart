@@ -125,7 +125,7 @@ void main() {
     expect(find.text('Asignar E-10'), findsOneWidget);
     await tester.tap(find.byIcon(CustomIcons.add).first);
     await tester.enterText(find.widgetWithText(TextField, 'P123-456'), 'p555aaa');
-    await tester.tap(find.text('Asignar'));
+    await tester.tap(find.widgetWithText(PrimaryButton, 'Asignar'));
     await _settle(tester);
     expect(find.text('P555AAA'), findsOneWidget);
 

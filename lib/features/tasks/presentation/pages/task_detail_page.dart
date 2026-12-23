@@ -7,6 +7,7 @@ import 'package:argos_app/features/tasks/data/repositories/tasks_repository.dart
 import 'package:argos_app/features/tasks/models/task_detail.dart';
 import 'package:argos_app/features/tasks/models/task_summary.dart';
 import 'package:argos_app/features/tasks/models/task_team.dart';
+import 'package:argos_app/features/tasks/models/task_work.dart';
 import 'package:argos_app/features/tasks/presentation/providers/task_detail_controller.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/agenda_task_card.dart';
 import 'package:argos_app/features/tasks/presentation/widgets/reschedule_sheet.dart';
@@ -124,15 +125,17 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
 
   Future<void> _decide(bool approve) async {
     String? note;
+    var areas = const <String>[];
     if (!approve) {
-      note = await _askReason(context);
-      if (note == null) return;
+      final answer = await _askReason(context, task);
+      if (answer == null) return;
+      (note, areas) = answer;
     } else {
       final ok = await showConfirmSheet(
         context,
         title: 'Validar ${s.label.toLowerCase()}',
         message: '${s.property.name} quedará validada y contará para las métricas de '
-            '${s.assigneeName ?? 'quien la hizo'}.',
+            '${[?s.assigneeName, ...s.helpers.map((h) => h.name)].join(', ')}.',
         confirmLabel: 'Validar',
       );
       if (!ok) return;
@@ -141,7 +144,7 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
     try {
       await ref
           .read(taskDetailControllerProvider(task.id).notifier)
-          .decide(approve: approve, note: note);
+          .decide(approve: approve, note: note, areas: areas);
       if (mounted) showToast(context, approve ? 'Tarea validada.' : 'Tarea devuelta con tu motivo.');
     } catch (e) {
       if (mounted) showToast(context, errorMessage(e));
@@ -240,6 +243,14 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
                 : _TeamList(task: task),
           ),
         ],
+        if (task.work.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _InfoCard(
+            icon: CustomIcons.time,
+            label: task.myHelperId != null && !task.canManage ? 'Mi tiempo' : 'Tiempo por persona',
+            child: _WorkList(work: task.work),
+          ),
+        ],
         if (isToday && (task.canExecute || task.canManage) && s.status != TaskStatus.cancelled) ...[
           const SizedBox(height: 12),
           _AccessCard(propertyId: s.property.id),
@@ -309,7 +320,12 @@ class _TaskDetailViewState extends ConsumerState<TaskDetailView> {
     if (s.status == TaskStatus.returned) {
       return DetailBanner(
         icon: CustomIcons.retry,
-        message: returnedNote == null ? 'Devuelta para corregir' : 'Devuelta: $returnedNote',
+        message: [
+          task.returnedAreas.isEmpty
+              ? 'Devuelta para corregir'
+              : 'Devolvieron ${task.returnedAreas.join(', ')} (le toca a ${task.returnedNames.join(', ')})',
+          ?returnedNote,
+        ].join(': '),
       );
     }
     if (s.showsLate && s.windowStart != null) {
@@ -455,13 +471,14 @@ final _noEvent = TaskEvent(at: DateTime(2000), type: '', text: '', actor: '');
 
 String _qty(double v) => v == v.roundToDouble() ? '${v.toInt()}' : v.toStringAsFixed(2);
 
-Future<String?> _askReason(BuildContext context) => showArgosSheet<String>(
-  context,
-  builder: (_) => const _ReasonSheet(),
-);
+/// Motivo y áreas por corregir (vacío: toda la tarea).
+Future<(String, List<String>)?> _askReason(BuildContext context, TaskDetail task) =>
+    showArgosSheet<(String, List<String>)>(context, builder: (_) => _ReasonSheet(task: task));
 
 class _ReasonSheet extends StatefulWidget {
-  const _ReasonSheet();
+  const _ReasonSheet({required this.task});
+
+  final TaskDetail task;
 
   @override
   State<_ReasonSheet> createState() => _ReasonSheetState();
@@ -469,6 +486,7 @@ class _ReasonSheet extends StatefulWidget {
 
 class _ReasonSheetState extends State<_ReasonSheet> {
   final _text = TextEditingController();
+  final _areas = <String>{};
 
   @override
   void dispose() {
@@ -478,31 +496,57 @@ class _ReasonSheetState extends State<_ReasonSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final task = widget.task;
+    final sections = {for (final (name, _) in task.bySection) name};
+    final owners = {for (final a in _areas) ...task.ownersOf(a)};
     return SheetScaffold(
       title: 'Devolver para corregir',
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Quien la hizo verá tu motivo y podrá retomarla.',
-            style: CustomTypography.bodySmall,
-          ),
-          const SizedBox(height: 16),
-          AppTextField(
-            controller: _text,
-            hintText: 'Motivo, p. ej.: falta la foto del baño',
-            maxLines: 3,
-            onChanged: (_) => setState(() {}),
-          ),
-          const SizedBox(height: 20),
-          PrimaryButton(
-            label: 'Devolver',
-            onPressed: _text.text.trim().isEmpty
-                ? null
-                : () => Navigator.of(context).pop(_text.text.trim()),
-          ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              _areas.isEmpty
+                  ? 'Quien la hizo verá tu motivo y podrá retomarla.'
+                  : owners.isEmpty
+                  ? 'Solo se corrige ${_areas.join(', ')}.'
+                  : 'Le toca a ${owners.join(', ')}: la corrección se suma solo a su tiempo.',
+              style: CustomTypography.bodySmall,
+            ),
+            if (sections.length > 1) ...[
+              const SizedBox(height: 16),
+              Text('QUÉ ÁREA (OPCIONAL)', style: CustomTypography.label),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final a in sections)
+                    FilterChip(
+                      label: Text(a),
+                      selected: _areas.contains(a),
+                      onSelected: (on) => setState(() => on ? _areas.add(a) : _areas.remove(a)),
+                    ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 16),
+            AppTextField(
+              controller: _text,
+              hintText: 'Motivo, p. ej.: falta la foto del baño',
+              maxLines: 3,
+              onChanged: (_) => setState(() {}),
+            ),
+            const SizedBox(height: 20),
+            PrimaryButton(
+              label: 'Devolver',
+              onPressed: _text.text.trim().isEmpty
+                  ? null
+                  : () => Navigator.of(context).pop((_text.text.trim(), _areas.toList())),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -719,6 +763,48 @@ class _TeamList extends StatelessWidget {
               if (h.doneAt != null) 'terminó a las ${hhmm(h.doneAt!)}',
             ].join(' · '),
             done: h.doneAt != null,
+          ),
+      ],
+    );
+  }
+}
+
+/// Cuánto lleva o tardó cada persona, y cuánto fue corrigiendo.
+class _WorkList extends StatelessWidget {
+  const _WorkList({required this.work});
+
+  final List<TaskWork> work;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    return Column(
+      children: [
+        for (final w in work)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(w.name, style: CustomTypography.body),
+                      Text(
+                        [
+                          w.areas.isEmpty ? 'Toda la tarea' : w.areas.join(', '),
+                          if (w.reworkSeconds > 0) '${workLabel(Duration(seconds: w.reworkSeconds))} corrigiendo',
+                          if (w.running) 'trabajando ahora',
+                        ].join(' · '),
+                        style: CustomTypography.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(workLabel(w.total(now)), style: CustomTypography.data),
+              ],
+            ),
           ),
       ],
     );

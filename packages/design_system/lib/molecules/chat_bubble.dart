@@ -19,6 +19,7 @@ class ChatBubble extends StatelessWidget {
     this.body,
     this.sender,
     this.image,
+    this.media,
     this.state = ChatSendState.sent,
     this.onRetry,
     this.onOpenImage,
@@ -35,6 +36,9 @@ class ChatBubble extends StatelessWidget {
 
   /// Foto adjunta (ya resuelta por la app: red o memoria).
   final ImageProvider? image;
+
+  /// Varias fotos o videos (en lugar de [image]).
+  final Widget? media;
   final ChatSendState state;
   final VoidCallback? onRetry;
   final VoidCallback? onOpenImage;
@@ -94,6 +98,7 @@ class ChatBubble extends StatelessWidget {
       ],
     );
 
+    final hasMedia = image != null || media != null;
     final bubble = Container(
       constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.78),
       decoration: BoxDecoration(
@@ -101,14 +106,14 @@ class ChatBubble extends StatelessWidget {
         borderRadius: radius,
         border: mine ? null : Border.all(color: CustomColors.border),
       ),
-      padding: EdgeInsets.fromLTRB(image == null ? 14 : 4, image == null ? 9 : 4, image == null ? 12 : 4, 7),
+      padding: EdgeInsets.fromLTRB(!hasMedia ? 14 : 4, !hasMedia ? 9 : 4, !hasMedia ? 12 : 4, 7),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
           if (sender != null && !mine) ...[
             Padding(
-              padding: EdgeInsets.only(left: image == null ? 0 : 10, top: image == null ? 0 : 6),
+              padding: EdgeInsets.only(left: !hasMedia ? 0 : 10, top: !hasMedia ? 0 : 6),
               child: Text(
                 sender!,
                 style: CustomTypography.verdana(fontSize: 11.5, fontWeight: FontWeight.w700, color: CustomColors.secondary),
@@ -116,7 +121,9 @@ class ChatBubble extends StatelessWidget {
             ),
             const SizedBox(height: 2),
           ],
-          if (image != null)
+          if (media != null)
+            media!
+          else if (image != null)
             GestureDetector(
               onTap: onOpenImage,
               child: ClipRRect(
@@ -138,12 +145,12 @@ class ChatBubble extends StatelessWidget {
             ),
           if (body != null && body!.isNotEmpty)
             Padding(
-              padding: EdgeInsets.fromLTRB(image == null ? 0 : 10, image == null ? 0 : 8, image == null ? 0 : 10, 2),
+              padding: EdgeInsets.fromLTRB(!hasMedia ? 0 : 10, !hasMedia ? 0 : 8, !hasMedia ? 0 : 10, 2),
               child: Text(body!, style: CustomTypography.verdana(fontSize: 14.5, color: fg, height: 1.4)),
             ),
           Align(
             alignment: Alignment.centerRight,
-            child: Padding(padding: EdgeInsets.only(right: image == null ? 0 : 8, top: 2), child: meta),
+            child: Padding(padding: EdgeInsets.only(right: !hasMedia ? 0 : 8, top: 2), child: meta),
           ),
         ],
       ),

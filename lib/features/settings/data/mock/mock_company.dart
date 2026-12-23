@@ -52,6 +52,8 @@ class MockCompany {
     'checkout_time': '11:00',
     'checkout_alarm_minutes': 30,
     'late_grace_minutes': 10,
+    'breakfast_minutes': 30,
+    'lunch_minutes': 30,
     'guest_instructions': 'La recepción está en el primer nivel. El wifi viene en tu tarjeta de bienvenida.',
   };
 

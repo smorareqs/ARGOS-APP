@@ -5,6 +5,7 @@ import 'package:argos_app/core/location/location_service.dart';
 import 'package:argos_app/core/utils/toast.dart';
 import 'package:argos_app/features/hr/data/hr_repository.dart';
 import 'package:argos_app/features/hr/models/hr.dart';
+import 'package:argos_app/features/hr/presentation/widgets/breaks.dart';
 import 'package:argos_app/features/hr/presentation/widgets/hr_widgets.dart';
 import 'package:argos_app/features/hr/presentation/widgets/late_justification.dart';
 import 'package:argos_app/features/hr/presentation/widgets/punch_selfies.dart';
@@ -55,10 +56,20 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
 
   Future<void> _refresh() => ref.refresh(myAttendanceProvider(_key).future).then((_) {}, onError: (_) {});
 
-  Future<void> _punch(bool entering, List<PendingUpload> photos) async {
+  Future<void> _punch(bool entering, List<PendingUpload> photos, WorkBreak? running) async {
     if (photos.isNotEmpty && !DraftPhotos.allUploaded(photos)) {
       showToast(context, 'Espera a que termine de subir la foto.');
       return;
+    }
+    if (!entering && running != null) {
+      final name = running.label.toLowerCase();
+      final leave = await showConfirmSheet(
+        context,
+        title: 'No marcaste tu regreso',
+        message: 'Tu $name sigue en curso. Si sales ahora, quedará como $name sin regreso.',
+        confirmLabel: 'Marcar salida',
+      );
+      if (!leave || !mounted) return;
     }
     setState(() => _busy = true);
     try {
@@ -90,6 +101,27 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
       // Si el estado cambió en otro teléfono, recarga.
       ref.invalidate(myAttendanceProvider(monthKey(DateTime.now())));
     } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _break(String? kind) async {
+    setState(() => _busy = true);
+    try {
+      final repo = ref.read(hrRepositoryProvider);
+      final r = kind == null ? await repo.endBreak() : await repo.startBreak(kind);
+      unawaited(HapticFeedback.mediumImpact());
+      if (!mounted) return;
+      if (kind != null) {
+        final b = r.runningBreak;
+        showToast(context, b == null ? 'Listo.' : 'Buen provecho. Regresa a las ${hm(b.startedAt.add(Duration(minutes: b.allowedMinutes)))}.');
+      } else {
+        showToast(context, 'Regreso registrado a las ${hm(DateTime.now())}.');
+      }
+    } catch (e) {
+      if (mounted) showToast(context, errorMessage(e));
+    } finally {
+      ref.invalidate(myAttendanceProvider(monthKey(DateTime.now())));
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -131,10 +163,26 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
               today: data.items.where((r) => r.date == _dayKey(now)).toList(),
               busy: _busy,
               photos: photos,
-              onPunch: (entering) => _punch(entering, photos),
+              onPunch: (entering) => _punch(entering, photos, data.open?.runningBreak),
               onPhoto: () => _photo.take(context, ref, module: 'attendance', kind: 'selfie', title: 'Foto del marcaje', maxPhotos: 1),
               onRemovePhoto: () => _photo.discard(_queue),
             ),
+            if (data.open != null && data.breakMinutes.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              BreaksCard(
+                now: now,
+                allowed: data.breakMinutes,
+                taken: [
+                  // Una de cada una por día, aunque haya salido y vuelto a entrar.
+                  ...data.open!.breaks,
+                  for (final r in data.items)
+                    if (r.id != data.open!.id && r.date == data.open!.date) ...r.breaks,
+                ],
+                busy: _busy,
+                onStart: _break,
+                onEnd: () => _break(null),
+              ),
+            ],
             if (data.items.where((r) => r.canJustify && r.justification == null).firstOrNull case final r?) ...[
               const SizedBox(height: 14),
               LatePrompt(record: r, onTap: () => _justify(r)),
@@ -156,6 +204,10 @@ class _AttendancePageState extends ConsumerState<AttendancePage> {
           ),
           const SizedBox(height: 10),
           _LateStrip(count: data.lateCount, excused: data.excusedCount, grace: data.graceMinutes),
+          if (data.breaksOver > 0) ...[
+            const SizedBox(height: 8),
+            _BreaksStrip(count: data.breaksOver),
+          ],
           const SizedBox(height: 22),
           SectionHeader(title: 'Historial · ${data.items.length}'),
           const SizedBox(height: 8),
@@ -436,6 +488,30 @@ class _LateStrip extends StatelessWidget {
   }
 }
 
+class _BreaksStrip extends StatelessWidget {
+  const _BreaksStrip({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    decoration: BoxDecoration(color: CustomColors.warningSoft, borderRadius: BorderRadius.circular(CustomDimensions.radiusCard)),
+    child: Row(
+      children: [
+        Icon(Icons.restaurant_rounded, size: 18, color: CustomColors.warning),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            count == 1 ? '1 comida pasó de su tiempo este mes.' : '$count comidas pasaron de su tiempo este mes.',
+            style: CustomTypography.bodySmall.copyWith(color: CustomColors.textPrimary),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({required this.record, required this.now, required this.onJustify});
 
@@ -478,6 +554,7 @@ class _HistoryRow extends StatelessWidget {
                   '${hm(r.clockIn)} – ${r.clockOut == null ? '…' : hm(r.clockOut!)}',
                   style: CustomTypography.body.copyWith(color: CustomColors.textPrimary, fontWeight: FontWeight.w600),
                 ),
+                if (r.breaks.isNotEmpty) ...[const SizedBox(height: 6), BreaksSummary(breaks: r.breaks, now: now)],
                 if (tags.isNotEmpty) ...[const SizedBox(height: 6), Wrap(spacing: 6, runSpacing: 6, children: tags)],
                 if (r.justification != null || r.canJustify) ...[
                   const SizedBox(height: 8),

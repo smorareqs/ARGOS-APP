@@ -39,14 +39,17 @@ class ChatRepository {
     return MessagePage([for (final it in _list(m['items'])) ChatMessage.fromJson(it)], m['next_cursor'] as String?);
   }
 
-  Future<ChatMessage> send(String id, {String? body, String? fileId}) async => ChatMessage.fromJson(
+  /// `file_ids` (backend de la fase 7) y `file_id` con el primero para el
+  /// backend anterior, que solo recibe una foto.
+  Future<ChatMessage> send(String id, {String? body, List<String> fileIds = const []}) async => ChatMessage.fromJson(
     _map(
       await _call(
         () => _dio.post<dynamic>(
           '/chat/conversations/$id/messages',
           data: {
             if (body != null && body.trim().isNotEmpty) 'body': body.trim(),
-            if (fileId != null) 'file_id': fileId,
+            if (fileIds.isNotEmpty) 'file_ids': fileIds,
+            if (fileIds.isNotEmpty) 'file_id': fileIds.first,
           },
         ),
       ),
@@ -149,7 +152,7 @@ final chatPeopleProvider = FutureProvider.autoDispose<List<ChatPerson>>(
 abstract interface class ThreadSource {
   Future<MessagePage> latest();
   Future<MessagePage> older(String cursor);
-  Future<ChatMessage> send({String? body, String? fileId});
+  Future<ChatMessage> send({String? body, List<String> fileIds = const []});
   Future<void> read();
 }
 
@@ -164,7 +167,8 @@ class _StaffSource implements ThreadSource {
   @override
   Future<MessagePage> older(String cursor) => _repo.messages(_id, before: cursor);
   @override
-  Future<ChatMessage> send({String? body, String? fileId}) => _repo.send(_id, body: body, fileId: fileId);
+  Future<ChatMessage> send({String? body, List<String> fileIds = const []}) =>
+      _repo.send(_id, body: body, fileIds: fileIds);
   @override
   Future<void> read() => _repo.read(_id);
 }
@@ -179,7 +183,7 @@ class _GuestSource implements ThreadSource {
   @override
   Future<MessagePage> older(String cursor) async => const MessagePage([], null);
   @override
-  Future<ChatMessage> send({String? body, String? fileId}) => _repo.sendChat(body ?? '');
+  Future<ChatMessage> send({String? body, List<String> fileIds = const []}) => _repo.sendChat(body ?? '');
   @override
   Future<void> read() => _repo.readChat();
 }
@@ -299,9 +303,9 @@ class ChatThreadController extends AutoDisposeFamilyNotifier<ChatThreadState, St
   }
 
   /// Envía con burbuja inmediata ("enviando") que se cambia por la del servidor.
-  Future<bool> send({String? body, String? fileId, String? previewUrl}) async {
+  Future<bool> send({String? body, List<String> fileIds = const [], List<ChatAttachment> previews = const []}) async {
     final text = body?.trim();
-    if ((text == null || text.isEmpty) && fileId == null) return false;
+    if ((text == null || text.isEmpty) && fileIds.isEmpty) return false;
     final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}-${_seq++}';
     final temp = ChatMessage(
       id: tempId,
@@ -310,11 +314,11 @@ class ChatThreadController extends AutoDisposeFamilyNotifier<ChatThreadState, St
       senderId: '',
       senderName: '',
       body: text,
-      fileUrl: previewUrl,
+      attachments: previews,
       createdAt: DateTime.now(),
       mine: true,
       state: MessageState.sending,
-      localFileId: fileId,
+      localFileIds: fileIds,
     );
     state = state.copyWith(messages: [...state.messages, temp]);
     return _deliver(temp);
@@ -329,7 +333,7 @@ class ChatThreadController extends AutoDisposeFamilyNotifier<ChatThreadState, St
 
   Future<bool> _deliver(ChatMessage temp) async {
     try {
-      final saved = await _source.send(body: temp.body, fileId: temp.localFileId);
+      final saved = await _source.send(body: temp.body, fileIds: temp.localFileIds);
       final rest = state.messages.where((x) => x.id != temp.id && x.id != saved.id).toList();
       final list = [...rest, saved.copyWith(mine: true)]..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       state = state.copyWith(messages: list);

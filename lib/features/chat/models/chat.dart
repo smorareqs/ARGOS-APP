@@ -57,6 +57,40 @@ class ChatReservation {
 /// Estado local de un mensaje propio.
 enum MessageState { sent, sending, failed }
 
+/// Foto o video de un mensaje (fase07 §4.6). La URL firmada dura 15 min.
+class ChatAttachment {
+  const ChatAttachment({
+    required this.fileId,
+    required this.kind,
+    required this.url,
+    this.contentType = '',
+    this.sizeBytes = 0,
+    this.name = '',
+  });
+
+  factory ChatAttachment.fromJson(Map<String, dynamic> j) => ChatAttachment(
+    fileId: '${j['file_id'] ?? ''}',
+    kind: j['kind'] == 'video' ? 'video' : 'image',
+    url: '${j['url'] ?? ''}',
+    contentType: '${j['content_type'] ?? ''}',
+    sizeBytes: (j['size_bytes'] as num?)?.toInt() ?? 0,
+    name: '${j['name'] ?? ''}',
+  );
+
+  final String fileId;
+
+  /// image o video.
+  final String kind;
+
+  /// URL firmada, o ruta del teléfono mientras se envía.
+  final String url;
+  final String contentType;
+  final int sizeBytes;
+  final String name;
+
+  bool get isVideo => kind == 'video';
+}
+
 class ChatMessage {
   const ChatMessage({
     required this.id,
@@ -68,8 +102,9 @@ class ChatMessage {
     required this.mine,
     this.body,
     this.fileUrl,
+    this.attachments = const [],
     this.state = MessageState.sent,
-    this.localFileId,
+    this.localFileIds = const [],
   });
 
   factory ChatMessage.fromJson(Map<String, dynamic> j) => ChatMessage(
@@ -80,9 +115,23 @@ class ChatMessage {
     senderName: '${j['sender_name'] ?? ''}',
     body: j['body'] as String?,
     fileUrl: j['file_url'] as String?,
+    attachments: _attachments(j),
     createdAt: _date(j['created_at']),
     mine: j['mine'] == true,
   );
+
+  /// `attachments` del backend nuevo; con uno viejo, la foto de `file_url`.
+  static List<ChatAttachment> _attachments(Map<String, dynamic> j) {
+    final list = j['attachments'];
+    if (list is List) {
+      return [
+        for (final a in list)
+          if (a is Map<String, dynamic>) ChatAttachment.fromJson(a),
+      ];
+    }
+    final url = j['file_url'] as String?;
+    return url == null || url.isEmpty ? const [] : [ChatAttachment(fileId: '', kind: 'image', url: url)];
+  }
 
   final String id;
   final String conversationId;
@@ -91,12 +140,13 @@ class ChatMessage {
   final String senderName;
   final String? body;
   final String? fileUrl;
+  final List<ChatAttachment> attachments;
   final DateTime createdAt;
   final bool mine;
   final MessageState state;
 
-  /// Foto por mandar (para reintentar).
-  final String? localFileId;
+  /// Archivos por mandar (para reintentar).
+  final List<String> localFileIds;
 
   bool get isSystem => senderType == 'system';
 
@@ -108,14 +158,20 @@ class ChatMessage {
     senderName: senderName,
     body: body,
     fileUrl: fileUrl,
+    attachments: attachments,
     createdAt: createdAt,
     mine: mine ?? this.mine,
     state: state ?? this.state,
-    localFileId: localFileId,
+    localFileIds: localFileIds,
   );
 
   /// Vista previa para la lista.
-  String get preview => (body ?? '').trim().isNotEmpty ? body!.trim() : (fileUrl != null ? '📷 Foto' : '');
+  String get preview {
+    if ((body ?? '').trim().isNotEmpty) return body!.trim();
+    if (attachments.length > 1) return '📷 ${attachments.length} adjuntos';
+    if (attachments.length == 1) return attachments.first.isVideo ? '🎥 Video' : '📷 Foto';
+    return fileUrl != null ? '📷 Foto' : '';
+  }
 }
 
 class Conversation {

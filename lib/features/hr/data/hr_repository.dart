@@ -29,6 +29,15 @@ class HrRepository {
         ),
       );
 
+  /// Empieza el desayuno (`breakfast`) o el almuerzo (`lunch`).
+  Future<AttendanceRecord> startBreak(String kind) async => AttendanceRecord.fromJson(
+    _map(await _call(() => _dio.post<dynamic>('/attendance/breaks/start', data: {'kind': kind}))),
+  );
+
+  /// Marca el regreso de la pausa en curso.
+  Future<AttendanceRecord> endBreak() async =>
+      AttendanceRecord.fromJson(_map(await _call(() => _dio.post<dynamic>('/attendance/breaks/end'))));
+
   /// Por qué llegué tarde (se puede corregir mientras nadie decida).
   Future<AttendanceRecord> justify(String recordId, {required String reason, required String note}) async => AttendanceRecord.fromJson(
     _map(
