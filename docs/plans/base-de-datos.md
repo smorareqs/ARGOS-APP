@@ -35,6 +35,9 @@
 | shared | `0003_role_scope` | agrega `roles.scoped` (alcance por asignación de cada rol) | 2 |
 | shared | `0004_btree_gist` (A, hecha) | extensión `btree_gist` en el schema `shared` (la usa el `EXCLUDE` que impide reservas cruzadas) | 4 |
 | shared | `0005_billing` (A, hecha) | `plans` (siembra Inicio, Operación y Completo), `subscriptions` (una por empresa; las existentes quedan activas en Completo), secuencia `invoice_number_seq`, `invoices`, `payments` (con `failure_reason`), `payment_events` (uq `(provider, event_id)`), `api_keys` (solo el hash) | 6 |
+| shared | `0006_task_areas` (A, hecha) | permisos por área de tarea en los roles personalizados | 7 |
+| shared | `0007_plan_prices_optional` (A, hecha) | precios de `plans` opcionales (vacío = por definir) | 7 |
+| shared | `0008_user_language` (A, hecha) | `users.language` (`es`, `en`; null = no ha elegido) | 7 |
 | tenant | `0001_tenant_base` | `files`, `audit_log` | 1 |
 | tenant | `0002_properties` (A, hecha) | `buildings`, `properties`, `property_owners`, `property_assignments`, `employees`, `employee_schedules`, `checklist_templates`, `checklist_template_items` | 2 |
 | tenant | `0003_tasks_inventory` (B) | `tasks`, `task_checklist_items`, `task_events`, `task_consumptions`, `warehouses`, `inventory_items`, `inventory_stock`, `inventory_movements`, `employee_custody`, `inventory_discrepancies`, `restock_requests` | 2 |
@@ -60,7 +63,7 @@ Orden de aplicación en cada despliegue: `argos migrate up` aplica `shared` y lu
 | Tabla | Propósito | Claves y columnas principales | Detalle |
 | --- | --- | --- | --- |
 | `tenants` | Catálogo de empresas | `slug` uq, `schema_name` uq, `is_active`, `timezone`, `currency`, `logo_key`, `features` jsonb, `settings` jsonb, `require_2fa_roles` | fase01 §3.3 |
-| `users` | Personas con contraseña (no huéspedes) | `email` uq (citext), `hashed_password` null, `full_name`, `phone`, `is_active`, `is_platform_admin`, `totp_secret` cifrado, `totp_enabled`, `last_login_at` | fase01 §3.3 |
+| `users` | Personas con contraseña (no huéspedes) | `email` uq (citext), `hashed_password` null, `full_name`, `phone`, `language`, `is_active`, `is_platform_admin`, `totp_secret` cifrado, `totp_enabled`, `last_login_at` | fase01 §3.3 |
 | `roles` | Roles por tenant | `tenant_id` FK, `key`, `name`, `is_system`, `permissions_version`; uq `(tenant_id, key)` | fase01 §3.3 |
 | `role_permissions` | Permisos de cada rol | PK `(role_id, permission)` | fase01 §3.3 |
 | `memberships` | Usuario ↔ tenant ↔ rol | `user_id`, `tenant_id`, `role_id`, `status` (invited/active/suspended); uq `(user_id, tenant_id)` | fase01 §3.3 |

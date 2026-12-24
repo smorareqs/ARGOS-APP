@@ -465,7 +465,8 @@ es `true`):
 
 ```json
 {
-  "user": {"id": "…", "email": "ana@garrent.gt", "full_name": "Ana López", "totp_enabled": false},
+  "user": {"id": "…", "email": "ana@garrent.gt", "full_name": "Ana López", "language": null,
+           "totp_enabled": false},
   "tenant": {"id": "…", "name": "Garrent", "logo_url": null, "wordmark_url": null, "brand": null,
              "timezone": "America/Guatemala",
              "currency": "GTQ", "features": {"reservations": true, "parking": false,
@@ -498,7 +499,7 @@ Convenciones adicionales a las de §3.7.1:
 
 | Endpoint | Cuerpo | Respuestas |
 | --- | --- | --- |
-| **`PATCH /auth/me`** | `full_name?`, `phone?` (`""` lo borra) | 200 `{id, email, full_name, phone, totp_enabled, is_platform_admin}` · 422 `body.full_name` / `body.phone` |
+| **`PATCH /auth/me`** | `full_name?`, `phone?` (`""` lo borra), `language?` (`es`, `en`) | 200 `{id, email, full_name, phone, language, totp_enabled, is_platform_admin}` · 422 `body.full_name` / `body.phone` |
 | **`GET /auth/sessions`** | — | 200 `[{id, device_name, platform, ip, tenant_name, last_used_at, created_at, current}]` (`tenant_name` null en modo plataforma) |
 | **`DELETE /auth/sessions/{id}`** | — | 204 · 404 si no es una sesión vigente de la persona |
 | **`DELETE /auth/sessions`** | — | 204; cierra todas menos la actual |
@@ -572,6 +573,23 @@ aspecto de ARGOS. Con marca, `GET /auth/me` (en `tenant`) y `GET /tenants/{id}/s
 Los colores de estado (éxito, aviso, peligro, atraso) no se personalizan. El logo horizontal
 (`wordmark_url`) va en la barra superior; el cuadrado (`logo_url`), en el selector de empresa.
 Dondequiera que salga la marca de la empresa va también la firma "Con tecnología de ARGOS".
+
+**Idioma** (2026-12-23). Español (`es`) e inglés (`en`). Hay dos caminos y los dos usan los mismos códigos:
+
+| Qué | De dónde sale el idioma |
+| --- | --- |
+| Respuestas de la API: `detail` y `errors[].message`, avisos de la bandeja, alertas, historias, nombres de los roles del sistema, estados | Cabecera `Accept-Language` de cada petición. Sin ella, español |
+| Push, avisos por WebSocket y correos | `user.language` de la cuenta. `null` = no ha elegido: español |
+
+* La app manda `Accept-Language: es` o `en` en **todas** las peticiones, también en las de acceso.
+* Al elegir idioma: `PATCH /auth/me {"language": "en"}` y se guarda en el teléfono. Al entrar, si `user.language`
+  trae otro, manda el de la cuenta. Si se eligió antes de entrar, se envía al iniciar sesión.
+* Lo que escriben las personas (nombres, notas, títulos, mensajes) no se traduce. Tampoco las boletas en PDF.
+* No compares contra el texto de un mensaje: usa el código HTTP, `errors[].location` o la clave (`role.key`,
+  `type`, `status`), que no cambian con el idioma.
+* Lo guardado sin conexión se queda en el idioma en que llegó. Al cambiarlo hay que volver a pedir
+  `GET /sync/bootstrap` y la bandeja.
+* Otro código responde 422 en `body.language`.
 
 **Archivos** (§3.8; cualquier sesión dentro de una empresa; el permiso depende del
 tipo de archivo):

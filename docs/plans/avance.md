@@ -987,3 +987,31 @@ Para B:
   llave. Decisiones y referencias en `WEB/docs/DISENO.md`.
 
 **Para B:** si la app muestra el plan, `price` puede ser `null`.
+
+### 2026-12-23 · Español e inglés
+
+* [A] **Se puede cambiar de idioma** (lo pidió el cliente). La landing, el acceso y todo el panel están en
+  español e inglés. Se cambia en la cabecera de la landing, en el acceso, en el menú de la persona o en Mi perfil.
+* [A] **El idioma es de la persona, no de la empresa.** Se guarda en su cuenta (`shared/0008_user_language`) y
+  vale en cualquier dispositivo, en sus avisos y en sus correos. Quien no elige sigue en español.
+* [A] **La API también responde en los dos idiomas**: errores, avisos, alertas, historias y roles del sistema.
+  En la base todo se guarda en español y se traduce al salir, así lo que ya existía también sale en inglés.
+* [A] **Qué no se traduce:** lo que escribe la empresa, las boletas y facturas en PDF y los correos al huésped.
+  Los formatos de evaluación que ofrece ARGOS también siguen en español.
+* [A] Sin librerías nuevas. La clave de cada texto es la frase en español; `npm run i18n` (web) y una prueba (API)
+  avisan si falta una traducción.
+* [A] De paso, la bitácora ahora dice en palabras lo de tareas, inventario, asistencia, parqueos y áreas comunes;
+  antes salía el código (`parking.space_created`).
+
+**Para B: el idioma en la app**
+
+* Contrato en fase01.md §3.7.2, "Idioma". Lo mínimo: mandar `Accept-Language` en cada petición, un selector que
+  haga `PATCH /auth/me {"language"}` y las pantallas de la app en los dos idiomas.
+* Mientras la app no mande la cabecera, todo le sigue llegando en español. Los push sí cambian si la persona
+  eligió inglés en la web.
+* **Cada mensaje nuevo del backend necesita su traducción** en `internal/core/i18n/en.go`, o falla
+  `TestEveryMessageIsTranslated`. Los campos nuevos con texto del servidor llevan la etiqueta `i18n`. Pasos en
+  `BACKEND/docs/ARCHITECTURE.md`, "Idiomas".
+* Glosario para usar las mismas palabras que la web: propiedad = property, colaborador = staff member,
+  incidencia = issue, activo = asset, itinerario = schedule, reserva = booking, turno = shift, permiso = leave,
+  boleta = payslip, acuse = acknowledgment, bodega = storeroom, en custodia = checked out, validar = approve.
