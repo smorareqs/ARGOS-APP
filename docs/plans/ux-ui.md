@@ -51,6 +51,7 @@ Principios que aplican a todo:
    acciones completadas confirman con toast o marca de verificación.
 6. **Español directo.** Tuteo, verbos en infinitivo en botones ("Iniciar limpieza",
    "Registrar depósito"), mensajes de error que dicen la causa y la salida.
+   Todo texto existe también en inglés (web: fase01.md §3.7.2, "Idioma").
 7. **Fechas y montos locales.** Zona horaria y moneda del tenant; "Hoy", "Mañana" y
    "Lunes 16" antes que fechas numéricas; cifras tabulares en tablas.
 
