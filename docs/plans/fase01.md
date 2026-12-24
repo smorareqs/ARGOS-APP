@@ -499,7 +499,7 @@ Convenciones adicionales a las de §3.7.1:
 
 | Endpoint | Cuerpo | Respuestas |
 | --- | --- | --- |
-| **`PATCH /auth/me`** | `full_name?`, `phone?` (`""` lo borra), `language?` (`es`, `en`) | 200 `{id, email, full_name, phone, language, totp_enabled, is_platform_admin}` · 422 `body.full_name` / `body.phone` |
+| **`PATCH /auth/me`** | `full_name?`, `phone?` (`""` lo borra), `language?` (`es`, `en`, `fr`) | 200 `{id, email, full_name, phone, language, totp_enabled, is_platform_admin}` · 422 `body.full_name` / `body.phone` |
 | **`GET /auth/sessions`** | — | 200 `[{id, device_name, platform, ip, tenant_name, last_used_at, created_at, current}]` (`tenant_name` null en modo plataforma) |
 | **`DELETE /auth/sessions/{id}`** | — | 204 · 404 si no es una sesión vigente de la persona |
 | **`DELETE /auth/sessions`** | — | 204; cierra todas menos la actual |
@@ -574,14 +574,14 @@ Los colores de estado (éxito, aviso, peligro, atraso) no se personalizan. El lo
 (`wordmark_url`) va en la barra superior; el cuadrado (`logo_url`), en el selector de empresa.
 Dondequiera que salga la marca de la empresa va también la firma "Con tecnología de ARGOS".
 
-**Idioma** (2026-12-23). Español (`es`) e inglés (`en`). Hay dos caminos y los dos usan los mismos códigos:
+**Idioma** (2026-12-23). Español (`es`), inglés (`en`) y francés (`fr`). Hay dos caminos y los dos usan los mismos códigos:
 
 | Qué | De dónde sale el idioma |
 | --- | --- |
 | Respuestas de la API: `detail` y `errors[].message`, avisos de la bandeja, alertas, historias, nombres de los roles del sistema, estados | Cabecera `Accept-Language` de cada petición. Sin ella, español |
 | Push, avisos por WebSocket y correos | `user.language` de la cuenta. `null` = no ha elegido: español |
 
-* La app manda `Accept-Language: es` o `en` en **todas** las peticiones, también en las de acceso.
+* La app manda `Accept-Language: es`, `en` o `fr` en **todas** las peticiones, también en las de acceso.
 * Al elegir idioma: `PATCH /auth/me {"language": "en"}` y se guarda en el teléfono. Al entrar, si `user.language`
   trae otro, manda el de la cuenta. Si se eligió antes de entrar, se envía al iniciar sesión.
 * Lo que escriben las personas (nombres, notas, títulos, mensajes) no se traduce. Tampoco las boletas en PDF.

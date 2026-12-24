@@ -29,7 +29,7 @@ Se compone de tres piezas:
 | App móvil | Flutter | Colaboradores, supervisores, seguridad, mantenimiento, huéspedes |
 | Portal web | Angular 21 | Administradores, supervisores, propietarios, platform admin |
 
-Idioma: español por defecto; cada persona puede elegir inglés. Moneda por defecto: GTQ. Zona horaria por defecto: America/Guatemala.
+Idioma: español por defecto; cada persona puede elegir inglés o francés. Moneda por defecto: GTQ. Zona horaria por defecto: America/Guatemala.
 Ambos valores son configurables por tenant.
 
 ---
@@ -469,7 +469,7 @@ sesión por primera vez ni cerrar tareas (el cierre exige subir evidencias).
   PostgreSQL `LISTEN/NOTIFY`.
 * **Infraestructura objetivo:** AWS (S3, SES, base de datos PostgreSQL gestionada) y
   Google (FCM). Sin dependencias de otros proveedores.
-* **Localización:** español e inglés, a elección de cada persona; fechas y horas en la zona del tenant; moneda del tenant.
+* **Localización:** español, inglés y francés, a elección de cada persona; fechas y horas en la zona del tenant; moneda del tenant.
 * **Auditabilidad:** toda mutación relevante deja rastro en bitácora.
 
 ---

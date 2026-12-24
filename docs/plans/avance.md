@@ -1015,3 +1015,29 @@ Para B:
 * Glosario para usar las mismas palabras que la web: propiedad = property, colaborador = staff member,
   incidencia = issue, activo = asset, itinerario = schedule, reserva = booking, turno = shift, permiso = leave,
   boleta = payslip, acuse = acknowledgment, bodega = storeroom, en custodia = checked out, validar = approve.
+
+### 2026-12-23 · Francés
+
+* [A] **Tercer idioma: francés** (`fr`), en los mismos lugares que el inglés: landing, acceso, panel, API, avisos,
+  correos al equipo y Excel de nómina. Migración `shared/0009_french`.
+* [A] El botón de idioma ahora abre una lista con los tres. En Mi perfil se escoge entre los tres.
+* [A] Sigue sin traducirse lo mismo que en inglés: lo que escribe la empresa, las boletas y facturas en PDF, los
+  correos al huésped y los formatos de evaluación que ofrece ARGOS.
+* [A] El francés no lo ha revisado una persona de lengua francesa. Si el cliente tiene a alguien, conviene una lectura.
+* [A] De paso, en el teléfono el plano de Parqueos se desliza de lado: antes se encimaban la placa y el estado.
+
+**Para B: qué cambia en la app**
+
+* Los códigos ahora son `es`, `en` y `fr`, en `Accept-Language` y en `PATCH /auth/me`. `user.language` puede llegar
+  como `fr`: si la app todavía no lo tiene, que muestre español y no cambie la cuenta.
+* **Cada mensaje nuevo del backend necesita su traducción en `en.go` y también en `fr.go`**; si es un correo, también
+  su plantilla en `mail/templates/fr/`. `TestEveryMessageIsTranslated` revisa los dos.
+* **Choque de migraciones:** `dev-chris` trae `shared/0008_role_overrides_sound`, y en producción el `0008` ya es
+  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0010_role_overrides_sound` antes de unirla.
+* La rama `dev-chris` salió antes de los idiomas. Al unirla, los textos nuevos de la API (`en.go`, `fr.go`) y los de
+  la web (`tr('…')`, `en.ts`, `fr.ts`) necesitan traducción: las pruebas y `npm run i18n` dan la lista exacta.
+* En francés se trata de "vous" y el cero va en singular ("0 tâche").
+* Glosario: propiedad = logement, unidad = unité, edificio = immeuble, colaborador = collaborateur, incidencia =
+  incident, activo = équipement, itinerario = planning, limpieza = ménage, reserva = réservation, huésped = voyageur,
+  depósito = caution, turno = service, permiso = absence, vacaciones = congés, boleta = bulletin de paie, bodega =
+  entrepôt, en custodia = matériel confié, discrepancia = écart, proveedor = prestataire, bitácora = journal.
