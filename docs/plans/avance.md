@@ -1069,7 +1069,7 @@ Para B:
   `failure_mapper.dart` lo compara con ese texto: ahora mostrará el de la API, que ya se entiende. Para saber si
   hay errores por campo, mirar `errors[]`.
 * **Reposición:** al marcarla `fulfilled`, lo pedido entra a la custodia de la persona. La app lo verá en
-  "Mi inventario" y lo pedirá al cerrar la siguiente tarea. **B, confirma que es lo que esperas** (fase02.md §4).
+  "Mi inventario" y lo pedirá al cerrar la siguiente tarea. Decidido el 2026-12-26: se queda así (fase02.md §4).
 * **Métricas:** `GET /metrics/board` y `GET /metrics/goals` aceptan también `metrics.team`.
 * **Avisos:** cambió `route` (web) en algunos; `app_route` sigue igual (fase03.md).
 * **Falta en la API:** `POST /tasks/{id}/ready` está en el plan (fase07.md §4.5) y la web ya lo llama, pero no existe.
@@ -1083,6 +1083,7 @@ Para B:
   WebSocket: no llega ni un aviso más.
 * [A] **Metas en la web** (Métricas → Metas e incentivos): crear, editar, desactivar y volver a activar. La necesita
   quien tiene `hr.payroll.manage`. Las metas de "como máximo" (retrasos, devueltas, minutos) ya muestran bien su avance.
+* [A] Esto y lo de la entrada anterior está **en producción** desde el 2026-12-26 (`shared/0010` aplicada).
 * [A] **Una meta ya no premia períodos que terminaron antes de crearla.** Antes, una meta creada hoy generaba esa
   misma noche incentivos del mes pasado.
 
