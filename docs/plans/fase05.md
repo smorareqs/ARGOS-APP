@@ -144,7 +144,8 @@ late_count…), `target numeric`, `comparator varchar(2)` (`>=`, `<=`),
   Rankings solo entre colaboradores del mismo tenant y rol.
 * **Incentivos**: job al cierre de cada semana/mes evalúa `goals` y crea
   `incentive_awards` `pending`; el admin aprueba; al computar la nómina se suman los
-  aprobados del período y quedan `paid` al cerrar.
+  aprobados del período y quedan `paid` al cerrar. Una meta no cuenta para períodos que
+  terminaron antes de crearla (2026-12-26).
 
 ## 4. Endpoints
 
@@ -159,7 +160,13 @@ late_count…), `target numeric`, `comparator varchar(2)` (`>=`, `<=`),
 | `GET/POST /disciplinary`, `GET /disciplinary?employee=` | `hr.disciplinary.manage` |
 | `GET /disciplinary/me`, `POST /disciplinary/{id}/acknowledge` | `hr.disciplinary.own` |
 | `GET /metrics/me`, `/metrics/team`, `/metrics/all`, `/metrics/properties` | `metrics.own` / `metrics.team` / `metrics.all` |
+| `GET /metrics/board`, `GET /metrics/goals` | `metrics.team`, `metrics.all` o `hr.payroll.manage` (`metrics.team` se agregó el 2026-12-26) |
 | `GET/POST/PATCH /goals`, `GET /incentives`, `POST /incentives/{id}/approve|reject` | `hr.payroll.manage` |
+
+Metas, como quedaron (web desde el 2026-12-26): `GET /metrics/goals?all=true` trae también las desactivadas;
+`POST /metrics/goals` y `PATCH /metrics/goals/{id}`. Al editar solo cambian `name`, `target`, `incentive_amount`
+(0 lo quita), `reward_text` ("" lo quita) y `active`. Cada meta trae `has_data` (false si aún no hay a quién medir:
+`current` es 0 pero no cuenta) y `met`. `GET /tenants/{id}/roles` acepta también `hr.payroll.manage`.
 
 ### 4.1 Contrato implementado (Persona A, 2026-11-23)
 

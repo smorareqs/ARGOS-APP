@@ -138,6 +138,7 @@ Convenciones para todas las tablas del proyecto:
 | is_platform_admin | bool default false | nuevo; sustituye a `role = platform_admin` |
 | totp_secret | varchar(255) null | cifrado (AES-256-GCM, ver §2) |
 | totp_enabled | bool default false | |
+| totp_last_step | bigint null | último paso de 30 s aceptado; un código no se puede repetir (`0010`, 2026-12-26) |
 | password_changed_at | timestamptz null | |
 | last_login_at | timestamptz null | |
 | ~~role~~, ~~tenant_id~~, ~~is_owner~~ | | **se eliminan** tras migrar datos a `memberships` |
@@ -419,13 +420,17 @@ Convenciones:
 
 * JSON en snake_case; fechas ISO 8601 en UTC.
 * Errores en RFC 9457 (`application/problem+json`), como el backend actual: mensaje
-  para el usuario en `detail`; en 422, cada campo en `errors[]` con `location`.
+  para el usuario en `detail`; en 422, cada campo en `errors[]` con `location`. Desde el 2026-12-26 también
+  los del esquema llegan en palabras y en el idioma de la persona (`detail`: "Revisa los datos: hay algo que
+  corregir."), ya no como `validation failed` / `expected length >= 1`.
 * `device` = `{"id": "<uuid generado y guardado por el cliente>", "name": "Pixel 7",
   "platform": "android" | "ios" | "web"}`.
 * El access token lleva además el claim `sid` (id de la sesión, la familia del refresh)
   para marcar la sesión actual en `/auth/sessions`.
 * En endpoints autenticados, 401 significa siempre "token inválido o vencido": la app
   renueva el token una vez y reintenta. Los errores de negocio usan 403, 404 o 422.
+* Un access token deja de valer en cuanto se cierra su sesión (desde el 2026-12-26), aunque
+  no haya vencido. Renovarlo no invalida el anterior: las peticiones en camino terminan bien.
 
 **Respuesta de sesión** (login, select-tenant, aceptar invitación):
 
@@ -447,7 +452,7 @@ y `memberships`, sin tokens.
 
 | Endpoint | Cuerpo | Respuestas |
 | --- | --- | --- |
-| `POST /auth/login` | `email`, `password`, `totp_code` (opcional), `device` | 200 respuesta de sesión · 401 credenciales incorrectas o código TOTP incorrecto · 403 cuenta sin membresías activas · 428 falta el código TOTP · 429 bloqueo, con header `Retry-After` en segundos |
+| `POST /auth/login` | `email`, `password`, `totp_code` (opcional), `device` | 200 respuesta de sesión · 401 credenciales incorrectas o código TOTP incorrecto o ya usado · 403 cuenta sin membresías activas · 428 falta el código TOTP · 429 bloqueo, con header `Retry-After` en segundos |
 | `POST /auth/select-tenant` | `tenant_id` y además `selection_token` + `device` (tras el login) o `refresh_token` (cambio de empresa con sesión abierta) | 200 respuesta de sesión · 401 token vencido · 404 sin membresía en ese tenant |
 | `POST /auth/refresh` | `refresh_token`, `device_id` | 200 `{access_token, refresh_token, expires_in}` · 401 vencido, revocado o reutilizado |
 | `POST /auth/logout` | `refresh_token` | 204, también si ya estaba revocado |
@@ -512,7 +517,8 @@ Convenciones adicionales a las de §3.7.1:
 
 Con 2FA activo, `POST /auth/login` responde 428 sin `totp_code` y 401 con un código
 incorrecto (como en §3.7.1). TOTP RFC 6238: 6 dígitos, 30 s, SHA-1, ±1 paso. El
-secreto se guarda cifrado (AES-256-GCM).
+secreto se guarda cifrado (AES-256-GCM). Cada código sirve una sola vez: repetirlo da 401 en
+el login y 422 `body.code` / `body.totp_code` en lo demás, con "Ese código ya se usó…".
 
 **Invitaciones** (el correo lleva `{WEB}/invitacion?token=…`; la app puede abrir el
 mismo token por deep link `argos://invite?token=`):

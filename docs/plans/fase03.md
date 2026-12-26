@@ -163,7 +163,7 @@ Eventos y destinatarios de esta fase (los de fases 2, 4, 5 se enganchan aquí):
 `GET/PUT /notifications/preferences`, `POST /devices` (registrar token FCM),
 `DELETE /devices/{token}`.
 
-Tiempo real: endpoint `WS /ws` autenticado por token; el worker publica
+Tiempo real: endpoint `WS /ws` autenticado por token (si su sesión se cierra, el servidor lo corta con código 1008); el worker publica
 `NOTIFY notif_<tenant_id>` y la API reenvía a los sockets de ese usuario. La bandeja
 en app y web se actualiza sin recargar. Esta infraestructura se reutiliza para el chat.
 
@@ -336,6 +336,9 @@ cambio, así que el suscriptor de notificaciones debe solo encolar (`jobs.Enqueu
   `POST /notifications/read-all`, cada 60 s. Al tocar una, la web navega a `data.route` (ruta de la web,
   p. ej. `/mantenimiento?ver=<ticket_id>`, `/mantenimiento?tab=preventivos`, `/alertas?tipo=low_stock`,
   `/inventario`). Si B sigue este contrato, basta poner `notifications: false` en `MOCK_MODULES`.
+  Desde el 2026-12-26 algunas llevan a la pestaña exacta: `/inventario?tab=discrepancias`,
+  `/inventario?tab=reposicion`, `/reservas?ver=<código>`, `/rrhh?tab=disciplina` y
+  `/rrhh?tab=asistencia&marca=<empleado>|<día>`. La ruta de la app (`app_route`) no cambió.
 
 **Diferencias con el plan:**
 
