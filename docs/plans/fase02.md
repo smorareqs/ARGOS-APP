@@ -266,6 +266,7 @@ Se actualiza en la misma transacción que el movimiento.
 | `GET /inventory/custody/me`, `GET /inventory/custody/{user}` | `inventory.checkout` / `inventory.reconcile` |
 | `GET/PATCH /inventory/discrepancies` | `inventory.reconcile` |
 | `POST /inventory/restock-requests` | `inventory.checkout` |
+| `PATCH /inventory/restock-requests/{id}` (`approved`, `rejected`, `fulfilled`) | `inventory.manage`. **`fulfilled` entrega lo pedido** (2026-12-26): sale de la bodega central y queda en custodia de quien lo pidió, con su movimiento `checkout`. Si algo no alcanza, 422 y no se mueve nada |
 | `GET /audit?entity=&property=&actor=&from=&to=` | `audit.read` |
 
 Todos con paginación por cursor (`?cursor=&limit=`).
