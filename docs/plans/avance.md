@@ -1033,7 +1033,8 @@ Para B:
 * **Cada mensaje nuevo del backend necesita su traducción en `en.go` y también en `fr.go`**; si es un correo, también
   su plantilla en `mail/templates/fr/`. `TestEveryMessageIsTranslated` revisa los dos.
 * **Choque de migraciones:** `dev-chris` trae `shared/0008_role_overrides_sound`, y en producción el `0008` ya es
-  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0010_role_overrides_sound` antes de unirla.
+  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0011_role_overrides_sound` antes de unirla
+  (el `0010` es `totp_single_use`, del 2026-12-26).
 * La rama `dev-chris` salió antes de los idiomas. Al unirla, los textos nuevos de la API (`en.go`, `fr.go`) y los de
   la web (`tr('…')`, `en.ts`, `fr.ts`) necesitan traducción: las pruebas y `npm run i18n` dan la lista exacta.
 * En francés se trata de "vous" y el cero va en singular ("0 tâche").
@@ -1041,3 +1042,59 @@ Para B:
   incident, activo = équipement, itinerario = planning, limpieza = ménage, reserva = réservation, huésped = voyageur,
   depósito = caution, turno = service, permiso = absence, vacaciones = congés, boleta = bulletin de paie, bodega =
   entrepôt, en custodia = matériel confié, discrepancia = écart, proveedor = prestataire, bitácora = journal.
+
+### 2026-12-26 · Pruebas automatizadas de punta a punta
+
+* [A] **La web se prueba sola** con Playwright y el patrón Screenplay: 21 módulos en `WEB/e2e`. Corre contra un
+  ARGOS completo y desechable (web compilada, API, base, worker y archivos), nunca contra desarrollo ni producción.
+  `npm run e2e:up`, `npm run e2e`, `npm run e2e:down`. Reglas y cómo agregar un módulo en `WEB/e2e/README.md`.
+* [A] No cubre la app. Las pruebas de la app son de B.
+* [A] Lo que encontraron y se arregló, lo principal:
+  * La pestaña Evidencias de una tarea mostraba fotos de muestra. Ahora muestra las que tomó el colaborador.
+  * Marcar surtida una reposición no movía existencias. Ahora sale de bodega y queda en custodia de quien la pidió.
+  * Corregir la hora de un marcaje ya cerrado siempre fallaba.
+  * En varios formularios, un rechazo del servidor no se mostraba o impedía volver a enviar.
+  * "Solicitar una demo" en la landing no llegaba a nadie. Ahora avisa por correo a quienes administran ARGOS.
+  * El buscador de la barra no buscaba. Ahora encuentra propiedades, colaboradores y reservas.
+  * Quien limpia no podía abrir su itinerario en la web, ni quien supervisa la tabla de Métricas.
+  * El Inicio completaba con datos de ejemplo lo que la persona no podía ver. Ahora esas secciones no salen.
+  * Varios avisos llevaban a una pantalla equivocada.
+  * El menú se volvía a abrir solo al entrar a una sección que tardaba en cargar.
+  * Al cerrar sesión con peticiones en curso, la sesión podía quedar abierta o decir que había vencido. **B: revisar lo
+    mismo en la app**, si renueva el token mientras la persona cierra sesión.
+
+**Para B: qué cambia en la app**
+
+* **Validación:** el `detail` de un 422 del esquema ya no es `validation failed`, sino un texto traducido.
+  `failure_mapper.dart` lo compara con ese texto: ahora mostrará el de la API, que ya se entiende. Para saber si
+  hay errores por campo, mirar `errors[]`.
+* **Reposición:** al marcarla `fulfilled`, lo pedido entra a la custodia de la persona. La app lo verá en
+  "Mi inventario" y lo pedirá al cerrar la siguiente tarea. Decidido el 2026-12-26: se queda así (fase02.md §4).
+* **Métricas:** `GET /metrics/board` y `GET /metrics/goals` aceptan también `metrics.team`.
+* **Avisos:** cambió `route` (web) en algunos; `app_route` sigue igual (fase03.md).
+* **Falta en la API:** `POST /tasks/{id}/ready` está en el plan (fase07.md §4.5) y la web ya lo llama, pero no existe.
+
+### 2026-12-26 · Códigos de un solo uso, sesiones que se cierran al instante y metas en la web
+
+* [A] **Un código de verificación en dos pasos sirve una sola vez.** Migración `shared/0010_totp_single_use`
+  (`users.totp_last_step`). Vale para entrar, activar, desactivar y aceptar una invitación.
+* [A] **Cerrar una sesión corta su acceso en el acto**, no cuando vence su token (hasta 15 min). Aplica a cerrar un
+  dispositivo, cerrar las demás, salir, cambiar o restablecer la contraseña y suspender a alguien. También corta el
+  WebSocket: no llega ni un aviso más.
+* [A] **Metas en la web** (Métricas → Metas e incentivos): crear, editar, desactivar y volver a activar. La necesita
+  quien tiene `hr.payroll.manage`. Las metas de "como máximo" (retrasos, devueltas, minutos) ya muestran bien su avance.
+* [A] Esto y lo de la entrada anterior está **en producción** desde el 2026-12-26 (`shared/0010` aplicada).
+* [A] **Una meta ya no premia períodos que terminaron antes de crearla.** Antes, una meta creada hoy generaba esa
+  misma noche incentivos del mes pasado.
+
+**Para B: qué cambia en la app**
+
+* **Código ya usado:** el login responde 401 y activar, desactivar o aceptar invitación 422, con `detail` "Ese código ya
+  se usó. Espera a que tu aplicación muestre el siguiente.". Hay que mostrar ese texto y dejar escribir otro. **No
+  reenviar solo la misma petición con el mismo código**: la segunda siempre falla.
+* **401 en cualquier momento:** si cierran la sesión desde otro lado, la siguiente petición da 401 y renovar también.
+  El flujo de siempre (renovar una vez, si falla ir al acceso) ya lo cubre. Lo que use el token al salir, como quitar
+  el teléfono de los avisos, tiene que ir **antes** de `POST /auth/logout`; la app ya lo hace así.
+* **WebSocket:** al cerrarse la sesión se cierra con código 1008. No reconectar con el mismo token.
+* **Metas:** `GoalRead` trae además `has_data` y `met` (fase05.md §4). `GET /metrics/me` no cambia.
+* **Migraciones:** `shared/0010` ya está tomado. La de `dev-chris` pasa a ser `shared/0011_role_overrides_sound`.

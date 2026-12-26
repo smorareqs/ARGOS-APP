@@ -221,6 +221,12 @@ implementación real depende de obtener acceso a la API de Nexxt (decisión pend
   `reservations`, 402 empresa en solo lectura, 404 código de propiedad, 422 fechas o cruce, 429 más de
   60 por minuto con la misma clave (`ARGOS_RATE_LIMIT_API_KEY`) con `Retry-After`.
 
+### 4.4 Solicitud de demo desde la landing (Persona A, 2026-12-26)
+
+`POST /public/demo-requests`, sin sesión ni clave: responde **204**, 422 por campo o 429. Avisa por correo a
+quienes administran ARGOS y queda en la bitácora de plataforma como `demo.requested`. Repetir el mismo
+correo en 24 h se acepta sin avisar otra vez; el tope es de 60 solicitudes por hora. La app no la usa.
+
 ## 5. Endurecimiento y cierre
 
 * Suite de aislamiento completa: por cada endpoint del router se genera automáticamente
