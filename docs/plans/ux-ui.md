@@ -962,10 +962,10 @@ funcionalidad (con candado si el plan no las incluye).
 Tabla de miembros (rol, estado, último acceso), invitaciones pendientes (reenviar,
 revocar), "Invitar" (correo, rol, propiedades, mensaje).
 #### W-O3 · Roles y permisos
-Lista de roles (sistema con candado, personalizados editables); permission-matrix:
-filas por módulo y permiso con descripción, columnas por rol; casillas; permisos
-mínimos de admin y guest bloqueados; "Guardar" muestra "Los usuarios con este rol verán
-el cambio en su próxima acción".
+Lista de roles y, del elegido, un tablero con sus módulos; cada permiso es un interruptor
+a la vista (sin modo de edición) y una barra dice qué cambió antes de guardar. Se ajustan
+también los que trae ARGOS, con "Volver a como venía"; Administrador es de solo lectura. El
+rol se le da a alguien ahí mismo (2026-12-27, `WEB/docs/DISENO.md`, "El tablero de un rol").
 #### W-O4 · Facturación
 Plan actual y límites (uso vs máximo con barras), próxima factura, historial de
 facturas con PDF, método de pago, cambiar plan, cancelar.
