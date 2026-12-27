@@ -1033,8 +1033,8 @@ Para B:
 * **Cada mensaje nuevo del backend necesita su traducción en `en.go` y también en `fr.go`**; si es un correo, también
   su plantilla en `mail/templates/fr/`. `TestEveryMessageIsTranslated` revisa los dos.
 * **Choque de migraciones:** `dev-chris` trae `shared/0008_role_overrides_sound`, y en producción el `0008` ya es
-  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0012_role_overrides_sound` antes de unirla
-  (el `0010` es `totp_single_use` y el `0011`, `signups`, los dos del 2026-12-26).
+  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0013_role_overrides_sound` antes de unirla
+  (el `0010` es `totp_single_use`, el `0011`, `signups`, y el `0012`, `role_customized`).
 * La rama `dev-chris` salió antes de los idiomas. Al unirla, los textos nuevos de la API (`en.go`, `fr.go`) y los de
   la web (`tr('…')`, `en.ts`, `fr.ts`) necesitan traducción: las pruebas y `npm run i18n` dan la lista exacta.
 * En francés se trata de "vous" y el cero va en singular ("0 tâche").
@@ -1097,8 +1097,8 @@ Para B:
   el teléfono de los avisos, tiene que ir **antes** de `POST /auth/logout`; la app ya lo hace así.
 * **WebSocket:** al cerrarse la sesión se cierra con código 1008. No reconectar con el mismo token.
 * **Metas:** `GoalRead` trae además `has_data` y `met` (fase05.md §4). `GET /metrics/me` no cambia.
-* **Migraciones:** `shared/0010` y `shared/0011` ya están tomados. La de `dev-chris` pasa a ser
-  `shared/0012_role_overrides_sound`.
+* **Migraciones:** de `shared/0010` a `shared/0012` ya están tomados. La de `dev-chris` pasa a ser
+  `shared/0013_role_overrides_sound`.
 
 ### 2026-12-26 · Landing nueva y propuesta de precios
 
@@ -1137,7 +1137,7 @@ se siguen firmando cada vez y no se deben guardar.
 los dos se reparten el ancho a la mitad. No lo toqué.
 
 **Para B:** el contrato está en fase01.md §3.7 ("Crear cuenta") y sirve igual para la app. No es obligatorio: quien
-se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0012`.
+se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0013`.
 
 ### 2026-12-27 · Configuración con el lenguaje de la landing
 
@@ -1162,3 +1162,22 @@ se registra en la web entra a la app con el mismo correo y contraseña. La migra
 
 **Para B:** el contrato está en fase01.md §3.7 ("Agregar otra empresa"). La app no lo necesita para funcionar: la empresa
 nueva ya sale en `memberships` y se entra con `select-tenant`. No hay migración.
+
+### 2026-12-27 · Los roles los maneja cada empresa, sin ayuda
+
+* [A] **Los roles que trae ARGOS ya se pueden ajustar** desde la web, y volver a como venían. Antes solo se podían copiar.
+  Administrador sigue fijo, para que nadie se quede sin quien maneje la empresa.
+* [A] **Roles y permisos se cambia sin modo de edición**: interruptores a la vista, una barra que dice qué cambió antes de
+  guardar y "Deshacer" en el aviso. Por qué: `WEB/docs/DISENO.md`, "El tablero de un rol".
+* [A] **El rol se le da a alguien ahí mismo**, sin ir a Colaboradores.
+* [A] Los permisos que se necesitan entre sí se prenden y se apagan juntos.
+* [A] Quien tiene solo "Editar roles y permisos" ya puede entrar a Configuración.
+* [A] Migración `shared/0012_role_customized`. Pruebas: `TestBaseRoles` en la API y `e2e/modules/configuracion` en la web.
+
+**Para B:**
+
+* `GET /tenants/{id}/roles` trae `customized`, y hay un endpoint nuevo: `POST /tenants/{id}/roles/{role}/reset` (fase01.md
+  §3.7). La app no necesita cambios.
+* **No des por hecho qué puede un rol por su clave.** Un `supervisor` puede tener otros permisos en cada empresa: la app
+  decide qué muestra con `permissions` de `/auth/me`.
+* Tu migración `role_overrides_sound` pasa a `shared/0013`.

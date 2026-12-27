@@ -66,7 +66,7 @@ Orden de aplicación en cada despliegue: `argos migrate up` aplica `shared` y lu
 | --- | --- | --- | --- |
 | `tenants` | Catálogo de empresas | `slug` uq, `schema_name` uq, `is_active`, `timezone`, `currency`, `logo_key`, `features` jsonb, `settings` jsonb, `require_2fa_roles` | fase01 §3.3 |
 | `users` | Personas con contraseña (no huéspedes) | `email` uq (citext), `hashed_password` null, `full_name`, `phone`, `language`, `is_active`, `is_platform_admin`, `totp_secret` cifrado, `totp_enabled`, `last_login_at` | fase01 §3.3 |
-| `roles` | Roles por tenant | `tenant_id` FK, `key`, `name`, `is_system`, `permissions_version`; uq `(tenant_id, key)` | fase01 §3.3 |
+| `roles` | Roles por tenant | `tenant_id` FK, `key`, `name`, `is_system`, `customized`, `permissions_version`; uq `(tenant_id, key)` | fase01 §3.3 |
 | `role_permissions` | Permisos de cada rol | PK `(role_id, permission)` | fase01 §3.3 |
 | `memberships` | Usuario ↔ tenant ↔ rol | `user_id`, `tenant_id`, `role_id`, `status` (invited/active/suspended); uq `(user_id, tenant_id)` | fase01 §3.3 |
 | `refresh_tokens` | Sesiones por dispositivo | `user_id`, `token_hash` uq, `family_id`, `device_id`, `platform`, `expires_at`, `revoked_at` | fase01 §3.3 |
