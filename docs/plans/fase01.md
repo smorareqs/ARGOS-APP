@@ -151,7 +151,8 @@ Convenciones para todas las tablas del proyecto:
 | key | varchar(64) | `admin`, `supervisor`, `cleaner`, `maintenance`, `security`, `owner`, `guest` o personalizado |
 | name | varchar(128) | |
 | description | text null | |
-| is_system | bool | true para los siete por defecto; no se pueden borrar |
+| is_system | bool | true para los que trae ARGOS; no se pueden borrar |
+| customized | bool | true si la empresa cambió uno de los que trae ARGOS (`shared/0012`, 2026-12-27) |
 | permissions_version | int default 1 | se incrementa en cada cambio; viaja en el JWT (`pv`) |
 
 Restricciones: `UNIQUE (tenant_id, key)`. Índice en `tenant_id`.
@@ -399,7 +400,7 @@ Reglas de código obligatorias (añadir a `BACKEND/docs/ARCHITECTURE.md`):
 | `POST /public/signups` y `/public/signups/{id}/verify` | Crear cuenta sin invitación (2026-12-26): código por correo y empresa nueva con 15 días de prueba. Contrato abajo. |
 | `POST /tenants` | `tenant.settings` y `tenant.billing`. Agregar otra empresa propia (2026-12-27). Contrato abajo. |
 | `POST /tenants/{id}/invitations` | `users.manage`. Envía correo con enlace. |
-| `GET/POST/PATCH/DELETE /tenants/{id}/roles` | `roles.manage`. Al editar, `permissions_version += 1`. |
+| `GET/POST/PATCH/DELETE /tenants/{id}/roles`, `POST .../roles/{id}/reset` | `roles.manage`. Al editar, `permissions_version += 1`. |
 | `GET/PATCH /tenants/{id}/members`, `PATCH .../members/{id}/role`, `.../suspend` | `users.manage`. |
 | `GET/PATCH /tenants/{id}/settings` | `tenant.settings`. |
 | `POST /files/presign-upload`, `POST /files/{id}/confirm`, `GET /files/{id}/url` | ver 3.8. |
@@ -543,15 +544,20 @@ roles: lectura con `users.read` o `roles.manage`, cambios con `roles.manage`):
 | `PATCH /tenants/{id}/members/{m}/role` | `role_key` | 200 miembro · 422 si deja la empresa sin administrador activo o si el rol tiene permisos que quien cambia no tiene |
 | `POST /tenants/{id}/members/{m}/suspend` · `/reactivate` | — | 200 miembro. Suspender cierra sus sesiones en esa empresa; 422 si es uno mismo o el último administrador |
 | `DELETE /tenants/{id}/members/{m}/sessions` | — | 204; cierra sus sesiones solo en esa empresa |
-| `GET /tenants/{id}/roles` | — | 200 página de `{id, key, name, description, is_system, scoped, members, permissions[]}` (sin `guest`) |
+| `GET /tenants/{id}/roles` | — | 200 página de `{id, key, name, description, is_system, customized, scoped, members, permissions[]}` (sin `guest`) |
 | `POST /tenants/{id}/roles` | `name`, `description?`, `permissions[]` | 201 rol personalizado (clave derivada del nombre) · 422 `body.name` / `body.permissions` |
-| `PATCH /tenants/{id}/roles/{role}` | `name?`, `description?`, `permissions?` | 200 · 422 si es de sistema. Cambiar permisos sube `permissions_version`: los access tokens de quienes lo tienen dejan de valer |
+| `PATCH /tenants/{id}/roles/{role}` | `name?`, `description?`, `permissions?`, `scoped?` | 200 · 422 si es `admin` o si queda con permisos que quien cambia no tiene. `description: ""` la borra. Cambiar permisos sube `permissions_version`: los access tokens de quienes lo tienen dejan de valer |
+| `POST /tenants/{id}/roles/{role}/reset` | — | 200 el rol con el nombre, los permisos y el alcance que trae ARGOS · 422 si es un rol propio o si otro ya usa su nombre original |
 | `DELETE /tenants/{id}/roles/{role}` | — | 204 · 422 si es de sistema o tiene personas o invitaciones pendientes |
 
-Decisión (2026-11-21): los siete roles de sistema son de solo lectura en cada empresa
-(su matriz la mantiene ARGOS y `migrate up` la sincroniza). Las empresas ajustan
-permisos creando roles personalizados, por ejemplo duplicando uno de sistema. Nadie
-puede dar un permiso que no tiene, salvo los de alcance propio (`*.own`).
+Decisión (2026-12-27, cambia la del 2026-11-21): cada empresa ajusta también los roles que
+trae ARGOS, sin pedirlo. El que cambia queda con `customized: true`, `migrate up` deja de
+sincronizarlo y `reset` lo devuelve a como venía. `admin` no se toca: siempre puede todo.
+Un permiso nuevo del catálogo no llega solo a un rol ajustado: la empresa lo prende o usa
+`reset`. Nadie puede dar un permiso que no tiene, salvo los de alcance propio (`*.own`).
+
+La API acepta cualquier combinación de permisos; la web evita las que no sirven (crear
+reservas sin verlas, tareas sin su área) prendiendo o apagando juntos los que se necesitan.
 
 **Configuración de la empresa** (`tenant.settings`):
 
@@ -786,8 +792,8 @@ marcador "próximamente" para poder probar la navegación por rol.
 * Páginas: login (con TOTP), selección de empresa, olvidé contraseña, restablecer,
   aceptar invitación, perfil y sesiones.
 * Configuración del tenant: datos, banderas (solo lectura del plan), usuarios y
-  membresías (invitar, cambiar rol, suspender), roles (tabla de permisos por módulo con
-  casillas; los roles de sistema muestran candado en permisos mínimos).
+  membresías (invitar, cambiar rol, suspender), roles (tablero de permisos por
+  módulo con interruptores; Administrador es de solo lectura).
 * Plataforma (`platform_admin`): lista y alta de tenants, activar/desactivar, ver
   bitácora de plataforma.
 * Layout principal: el menú lateral se construye desde los permisos y banderas.
