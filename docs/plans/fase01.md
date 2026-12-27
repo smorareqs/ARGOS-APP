@@ -397,6 +397,7 @@ Reglas de código obligatorias (añadir a `BACKEND/docs/ARCHITECTURE.md`):
 | `POST /auth/totp/setup`, `/confirm`, `/disable` | 2FA. |
 | `POST /auth/invitations/accept` | token → crea contraseña (si no existía) y activa membresía. |
 | `POST /public/signups` y `/public/signups/{id}/verify` | Crear cuenta sin invitación (2026-12-26): código por correo y empresa nueva con 15 días de prueba. Contrato abajo. |
+| `POST /tenants` | `tenant.settings` y `tenant.billing`. Agregar otra empresa propia (2026-12-27). Contrato abajo. |
 | `POST /tenants/{id}/invitations` | `users.manage`. Envía correo con enlace. |
 | `GET/POST/PATCH/DELETE /tenants/{id}/roles` | `roles.manage`. Al editar, `permissions_version += 1`. |
 | `GET/PATCH /tenants/{id}/members`, `PATCH .../members/{id}/role`, `.../suspend` | `users.manage`. |
@@ -630,6 +631,18 @@ navegador.
 * Límites por hora: 5 por correo, 10 por IP y 200 en total.
 * La empresa nace con 15 días de prueba, los módulos de su plan (sin cerraduras; nómina solo con zona horaria de
   Guatemala) y moneda GTQ en Guatemala o USD fuera.
+
+**Agregar otra empresa** (2026-12-27, con sesión; reutilizable en la app):
+
+| Endpoint | Cuerpo | Respuestas |
+| --- | --- | --- |
+| `POST /tenants` | `name` (2–120) | 201 `{id, name}` · 403 sin `tenant.settings` y `tenant.billing`, o en modo plataforma · 409 `body.name` ya administra una con ese nombre · 409 llegó a 10 empresas · 422 `body.name` |
+
+* La persona queda como **administradora** de la nueva, con su misma cuenta. La sesión sigue en la empresa actual:
+  para entrar se llama a `POST /auth/select-tenant` con `tenant_id` y `refresh_token`, igual que al cambiar de empresa.
+* La nueva nace vacía y aislada: su propio personal, propiedades, reservas, nómina, marca y suscripción (15 días de
+  prueba). De la empresa activa solo toma la zona horaria, la moneda, el plan y los módulos (sin cerraduras).
+* Nadie más de la empresa actual entra a la nueva: a cada quien se le invita, y puede tener un rol distinto en cada una.
 
 **Plataforma** (`RequirePlatformAdmin`, sesión en modo plataforma):
 
