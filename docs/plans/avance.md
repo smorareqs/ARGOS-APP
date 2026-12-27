@@ -939,7 +939,7 @@ Para B:
   colores que no se lean (contraste menor a 4.5:1). Sin migración: vive en `shared.tenants.settings`.
 * [A] La landing, el acceso y la administración de ARGOS conservan siempre la marca de ARGOS. Los
   correos y los PDF (boletas y facturas) también, por ahora.
-* [A] Garrent usa la marca **Entre Arenas** de su guía: `#12304E` en títulos y botones, `#709AA4` de
+* [A] Garrent usa la marca **Entre Arenas** de su guía (hasta el 2026-12-27, cuando pasó a la empresa Entre Arenas): `#12304E` en títulos y botones, `#709AA4` de
   acento y `#F4F3F2` de fondo. El `#709AA4` no sirve para botones (3.1:1 con texto blanco). Las
   tipografías de la guía (Span y Verdana) no se aplicaron.
 
@@ -1138,3 +1138,27 @@ los dos se reparten el ancho a la mitad. No lo toqué.
 
 **Para B:** el contrato está en fase01.md §3.7 ("Crear cuenta") y sirve igual para la app. No es obligatorio: quien
 se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0012`.
+
+### 2026-12-27 · Configuración con el lenguaje de la landing
+
+* [A] **Configuración rediseñada** (Empresa, Marca, Roles e Integraciones; Facturación queda igual): foto real con el
+  color de la empresa, títulos grandes, líneas finas en vez de tarjetas y más dibujos. Los datos, los permisos y la API no cambian.
+  Por qué y cómo: `WEB/docs/DISENO.md`, "Con el lenguaje de la landing". Publicada el mismo día.
+* [A] **Roles y permisos es un tablero** con los módulos y cada permiso dibujados, que se lee y se edita igual. Avisa si se
+  sale con cambios sin guardar. `WEB/docs/DISENO.md`, "El tablero de un rol". Pruebas en `e2e/modules/configuracion`.
+
+### 2026-12-27 · Una persona, varias empresas
+
+* [A] **Quien administra una empresa puede agregar otra** desde el selector de arriba a la derecha: escribe el nombre y
+  entra de una vez. Lo pidió el caso de Garrent, que también tiene Entre Arenas, cada una con su personal. Antes solo
+  podía crearlas la administración de ARGOS.
+* [A] Las dos quedan **separadas**: personal, propiedades, reservas, nómina, marca y suscripción. Quien trabaje en ambas
+  usa la misma cuenta, con un rol en cada una.
+* [A] El selector sale también en el teléfono y para quien tiene una sola empresa, si la administra.
+* [A] Las pestañas de Configuración llevan dibujo (`ink` en `app-tabs`).
+* [A] Pruebas: `TestAddCompany` en la API y `e2e/modules/empresas` en la web. Publicado el mismo día.
+* [A] **Entre Arenas ya es su propia empresa en producción**, con el logo y los colores que tenía Garrent. Garrent usa los de
+  ARGOS hasta que mande su marca. Las dos están vacías.
+
+**Para B:** el contrato está en fase01.md §3.7 ("Agregar otra empresa"). La app no lo necesita para funcionar: la empresa
+nueva ya sale en `memberships` y se entra con `select-tenant`. No hay migración.
