@@ -396,6 +396,7 @@ Reglas de código obligatorias (añadir a `BACKEND/docs/ARCHITECTURE.md`):
 | `POST /auth/password/change` | requiere contraseña actual; revoca las demás sesiones. |
 | `POST /auth/totp/setup`, `/confirm`, `/disable` | 2FA. |
 | `POST /auth/invitations/accept` | token → crea contraseña (si no existía) y activa membresía. |
+| `POST /public/signups` y `/public/signups/{id}/verify` | Crear cuenta sin invitación (2026-12-26): código por correo y empresa nueva con 15 días de prueba. Contrato abajo. |
 | `POST /tenants/{id}/invitations` | `users.manage`. Envía correo con enlace. |
 | `GET/POST/PATCH/DELETE /tenants/{id}/roles` | `roles.manage`. Al editar, `permissions_version += 1`. |
 | `GET/PATCH /tenants/{id}/members`, `PATCH .../members/{id}/role`, `.../suspend` | `users.manage`. |
@@ -613,6 +614,22 @@ la app de B pedirá, por ejemplo, `tasks/before` y `tasks/after` en la fase 2.
 Diferencia con el plan: la subida es un PUT prefirmado con `Content-Length` firmado
 (equivale a la condición de tamaño del POST) porque es más simple desde la app y el
 navegador.
+
+**Crear cuenta** (2026-12-26, sin sesión; reutilizable en la app):
+
+| Endpoint | Cuerpo | Respuestas |
+| --- | --- | --- |
+| `POST /public/signups` | `full_name` (2–120), `company` (2–120), `email`, `password` (8–128), `plan_key?` (`inicio`, `operacion`, `completo`; por defecto `operacion`), `timezone?` (IANA del dispositivo) | 201 `{id, expires_at}` y un código de 6 dígitos por correo (15 min, 5 intentos) · 422 por campo · 429 |
+| `POST /public/signups/{id}/verify` | `code`, `device` | 200 respuesta de sesión (como el login, ya dentro de su empresa como administrador) · 422 `body.code` código equivocado · 404 vencido, usado o sin intentos · 409 el correo consiguió cuenta mientras tanto |
+
+* Hasta confirmar el código no existe ni la cuenta ni la empresa.
+* Para otro código se repite el primer `POST`: devuelve un `id` nuevo, y es ese el que se confirma.
+* Si el correo ya tiene cuenta, la respuesta es **la misma** y ningún código sirve; al dueño le llega un correo que lo
+  invita a iniciar sesión. La pantalla no debe decir que la cuenta existe.
+* El correo sale en el idioma de `Accept-Language`, que queda como idioma de la cuenta.
+* Límites por hora: 5 por correo, 10 por IP y 200 en total.
+* La empresa nace con 15 días de prueba, los módulos de su plan (sin cerraduras; nómina solo con zona horaria de
+  Guatemala) y moneda GTQ en Guatemala o USD fuera.
 
 **Plataforma** (`RequirePlatformAdmin`, sesión en modo plataforma):
 

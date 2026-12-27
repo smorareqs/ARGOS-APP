@@ -1033,8 +1033,8 @@ Para B:
 * **Cada mensaje nuevo del backend necesita su traducción en `en.go` y también en `fr.go`**; si es un correo, también
   su plantilla en `mail/templates/fr/`. `TestEveryMessageIsTranslated` revisa los dos.
 * **Choque de migraciones:** `dev-chris` trae `shared/0008_role_overrides_sound`, y en producción el `0008` ya es
-  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0011_role_overrides_sound` antes de unirla
-  (el `0010` es `totp_single_use`, del 2026-12-26).
+  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0012_role_overrides_sound` antes de unirla
+  (el `0010` es `totp_single_use` y el `0011`, `signups`, los dos del 2026-12-26).
 * La rama `dev-chris` salió antes de los idiomas. Al unirla, los textos nuevos de la API (`en.go`, `fr.go`) y los de
   la web (`tr('…')`, `en.ts`, `fr.ts`) necesitan traducción: las pruebas y `npm run i18n` dan la lista exacta.
 * En francés se trata de "vous" y el cero va en singular ("0 tâche").
@@ -1097,4 +1097,34 @@ Para B:
   el teléfono de los avisos, tiene que ir **antes** de `POST /auth/logout`; la app ya lo hace así.
 * **WebSocket:** al cerrarse la sesión se cierra con código 1008. No reconectar con el mismo token.
 * **Metas:** `GoalRead` trae además `has_data` y `met` (fase05.md §4). `GET /metrics/me` no cambia.
-* **Migraciones:** `shared/0010` ya está tomado. La de `dev-chris` pasa a ser `shared/0011_role_overrides_sound`.
+* **Migraciones:** `shared/0010` y `shared/0011` ya están tomados. La de `dev-chris` pasa a ser
+  `shared/0012_role_overrides_sound`.
+
+### 2026-12-26 · Landing nueva y propuesta de precios
+
+* [A] **Landing nueva, sin publicar:** cuenta las cuatro horas entre una salida y la siguiente llegada con pantallas
+  reales de la app, y después el panel, los lugares, los precios, la marca de cada empresa y la seguridad. En español,
+  inglés y francés. Decisiones en `WEB/docs/DISENO.md`, "Landing: las cuatro horas".
+* [A] **Las pantallas de la app salen en la landing** (tarea, limpieza, incidencia, cierre y huésped, en español).
+  Cuando cambie su diseño hay que volver a tomarlas: `WEB/.claude/skills/argos-redesign/scripts/landing/README.md`.
+* [A] **Banderas en los idiomas** de la web: español = Guatemala, inglés = Estados Unidos, francés = Canadá.
+* [A] **Precios propuestos, por aprobar:** 19, 49 y 99 USD al mes por empresa (Inicio, Operación y Completo).
+  Comparación y pasos para publicarlos en `WEB/docs/PRECIOS.md`. En la API los planes siguen sin precio.
+* [A] **Pendiente para vender en Estados Unidos y Canadá:** husos horarios de allá y dólar canadiense en
+  Configuración, impuestos por estado o provincia y revisión legal de privacidad.
+
+### 2026-12-26 · Crear cuenta y 15 días de prueba
+
+* [A] **Cualquiera puede crear su empresa** desde la web (`/registro`): datos, código por correo y entra directo.
+  15 días de prueba, sin tarjeta. Migración `shared/0011_signups`. **Sin publicar.**
+* [A] La landing ya no pide solicitar demo: sus botones llevan a crear cuenta, y cada plan a probar ese plan. El
+  formulario de demo sigue en el pie.
+* [A] **Pendiente antes de publicarlo:** los planes no tienen precio en la API, así que al terminar la prueba la
+  empresa sigue activa sin pagar; la pasarela de pago es simulada; no hay términos ni aviso de privacidad.
+
+**Para B:** los títulos de sección de la app salen cortados ("INSTRUCCIONES DE…") aunque quepan. En
+`packages/design_system/lib/molecules/section_header.dart` el título va en un `Flexible` al lado de un `Expanded`, y
+los dos se reparten el ancho a la mitad. No lo toqué.
+
+**Para B:** el contrato está en fase01.md §3.7 ("Crear cuenta") y sirve igual para la app. No es obligatorio: quien
+se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0012`.

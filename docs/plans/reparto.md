@@ -169,6 +169,9 @@ Detalle y contratos en [fase07.md](fase07.md).
 | shared | `0007_plan_prices_optional` | A | 7 |
 | shared | `0008_user_language` | A | 7 |
 | shared | `0009_french` | A | 7 |
+| shared | `0010_totp_single_use` | A | 7 |
+| shared | `0011_signups` | A | 7 |
+| shared | `0012_role_overrides_sound` (antes `0008` en `dev-chris`) | B | 7 |
 | tenant | `0011_hr_rotations_requests` | A | 7 |
 | tenant | `0015_task_queue_chat_media` (antes `0012`; ver abajo) | B | 7 |
 | tenant | `0013_roster_plan` | A | 7 |
