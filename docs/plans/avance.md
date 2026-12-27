@@ -1102,13 +1102,13 @@ Para B:
 
 ### 2026-12-26 · Landing nueva y propuesta de precios
 
-* [A] **Landing nueva, sin publicar:** cuenta las cuatro horas entre una salida y la siguiente llegada con pantallas
+* [A] **Landing nueva, en producción:** cuenta las cuatro horas entre una salida y la siguiente llegada con pantallas
   reales de la app, y después el panel, los lugares, los precios, la marca de cada empresa y la seguridad. En español,
   inglés y francés. Decisiones en `WEB/docs/DISENO.md`, "Landing: las cuatro horas".
 * [A] **Las pantallas de la app salen en la landing** (tarea, limpieza, incidencia, cierre y huésped, en español).
   Cuando cambie su diseño hay que volver a tomarlas: `WEB/.claude/skills/argos-redesign/scripts/landing/README.md`.
 * [A] **Banderas en los idiomas** de la web: español = Guatemala, inglés = Estados Unidos, francés = Canadá.
-* [A] **Precios propuestos, por aprobar:** 19, 49 y 99 USD al mes por empresa (Inicio, Operación y Completo).
+* [A] **Precios publicados en la landing:** 19, 49 y 99 USD al mes por empresa (Inicio, Operación y Completo).
   Comparación y pasos para publicarlos en `WEB/docs/PRECIOS.md`. En la API los planes siguen sin precio.
 * [A] **Pendiente para vender en Estados Unidos y Canadá:** husos horarios de allá y dólar canadiense en
   Configuración, impuestos por estado o provincia y revisión legal de privacidad.
@@ -1116,11 +1116,21 @@ Para B:
 ### 2026-12-26 · Crear cuenta y 15 días de prueba
 
 * [A] **Cualquiera puede crear su empresa** desde la web (`/registro`): datos, código por correo y entra directo.
-  15 días de prueba, sin tarjeta. Migración `shared/0011_signups`. **Sin publicar.**
+  15 días de prueba, sin tarjeta. Migración `shared/0011_signups`. **En producción.**
 * [A] La landing ya no pide solicitar demo: sus botones llevan a crear cuenta, y cada plan a probar ese plan. El
   formulario de demo sigue en el pie.
-* [A] **Pendiente antes de publicarlo:** los planes no tienen precio en la API, así que al terminar la prueba la
+* [A] **Pendiente antes de cobrar:** los planes no tienen precio en la API, así que al terminar la prueba la
   empresa sigue activa sin pagar; la pasarela de pago es simulada; no hay términos ni aviso de privacidad.
+
+### 2026-12-26 · Entrar al panel es más rápido
+
+* [A] El login adelanta el panel mientras la persona escribe, los retratos quedan guardados en el navegador y se
+  quitó una lectura repetida de notificaciones. Cómo y por qué: `WEB/docs/ARCHITECTURE.md`, "Precarga".
+* [A] **URLs de logos y fotos:** las que duran una hora o más ahora son iguales durante medio plazo y traen
+  `Cache-Control`. El contrato no cambia.
+
+**Para B:** la app puede guardar esas imágenes en caché usando la URL completa como clave. Los documentos (5 minutos)
+se siguen firmando cada vez y no se deben guardar.
 
 **Para B:** los títulos de sección de la app salen cortados ("INSTRUCCIONES DE…") aunque quepan. En
 `packages/design_system/lib/molecules/section_header.dart` el título va en un `Flexible` al lado de un `Expanded`, y
