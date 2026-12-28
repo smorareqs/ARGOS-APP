@@ -1033,8 +1033,8 @@ Para B:
 * **Cada mensaje nuevo del backend necesita su traducción en `en.go` y también en `fr.go`**; si es un correo, también
   su plantilla en `mail/templates/fr/`. `TestEveryMessageIsTranslated` revisa los dos.
 * **Choque de migraciones:** `dev-chris` trae `shared/0008_role_overrides_sound`, y en producción el `0008` ya es
-  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0013_role_overrides_sound` antes de unirla
-  (el `0010` es `totp_single_use`, el `0011`, `signups`, y el `0012`, `role_customized`).
+  `user_language` y el `0009`, `french`. Hay que renombrarla a `shared/0014_role_overrides_sound` antes de unirla
+  (el `0010` es `totp_single_use`, el `0011`, `signups`, el `0012`, `role_customized`, y el `0013`, `feedback`).
 * La rama `dev-chris` salió antes de los idiomas. Al unirla, los textos nuevos de la API (`en.go`, `fr.go`) y los de
   la web (`tr('…')`, `en.ts`, `fr.ts`) necesitan traducción: las pruebas y `npm run i18n` dan la lista exacta.
 * En francés se trata de "vous" y el cero va en singular ("0 tâche").
@@ -1097,8 +1097,8 @@ Para B:
   el teléfono de los avisos, tiene que ir **antes** de `POST /auth/logout`; la app ya lo hace así.
 * **WebSocket:** al cerrarse la sesión se cierra con código 1008. No reconectar con el mismo token.
 * **Metas:** `GoalRead` trae además `has_data` y `met` (fase05.md §4). `GET /metrics/me` no cambia.
-* **Migraciones:** de `shared/0010` a `shared/0012` ya están tomados. La de `dev-chris` pasa a ser
-  `shared/0013_role_overrides_sound`.
+* **Migraciones:** de `shared/0010` a `shared/0013` ya están tomados. La de `dev-chris` pasa a ser
+  `shared/0014_role_overrides_sound`.
 
 ### 2026-12-26 · Landing nueva y propuesta de precios
 
@@ -1137,7 +1137,7 @@ se siguen firmando cada vez y no se deben guardar.
 los dos se reparten el ancho a la mitad. No lo toqué.
 
 **Para B:** el contrato está en fase01.md §3.7 ("Crear cuenta") y sirve igual para la app. No es obligatorio: quien
-se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0013`.
+se registra en la web entra a la app con el mismo correo y contraseña. La migración de `dev-chris` pasa a `0014`.
 
 ### 2026-12-27 · Configuración con el lenguaje de la landing
 
@@ -1180,7 +1180,7 @@ nueva ya sale en `memberships` y se entra con `select-tenant`. No hay migración
   §3.7). La app no necesita cambios.
 * **No des por hecho qué puede un rol por su clave.** Un `supervisor` puede tener otros permisos en cada empresa: la app
   decide qué muestra con `permissions` de `/auth/me`.
-* Tu migración `role_overrides_sound` pasa a `shared/0013`.
+* Tu migración `role_overrides_sound` pasa a `shared/0014` (el `0013` lo tomó `feedback`).
 
 ### 2026-12-27 · Toda la web la opera cualquiera, sin ayuda
 
@@ -1209,3 +1209,30 @@ nueva ya sale en `memberships` y se entra con `select-tenant`. No hay migración
   discrepancia a "Diferencia" y reconocer una alerta a "Yo la atiendo".
 * Una tarea va tarde si la API manda `late: true`; no hace falta calcularlo en la app.
 * El aviso de poco inventario ahora lleva la unidad ("3 de 10 pzas en Bodega central").
+
+### 2026-12-27 · Botón de sugerencias
+
+El primer cliente va a probar ARGOS en su trabajo de todos los días. Para que reportar sea fácil y arreglar también:
+
+* [A] **Un botón flota en la esquina de todas las pantallas** de la empresa que lo tenga prendido. Se escribe un título y
+  qué pasó; la captura, la pantalla, la ruta y lo último que hizo la persona se juntan solos.
+* [A] **Cae en la consola de ARGOS**, en Plataforma → Sugerencias: nueva, en revisión, resuelta o descartada. Cada una trae
+  lo que pasó antes, paso a paso, con la causa que dio el servidor. "Copiar para arreglarlo" la deja lista para pegar en
+  una tarea.
+* [A] **Se prende por empresa** en Plataforma → Empresas → Editar. No es un módulo del plan: así cambiar de plan no lo apaga.
+* [A] **La captura no usa ninguna librería** ni le pide permiso al navegador: se copia la página en una imagen. Toma también
+  los paneles, diálogos y menús abiertos.
+* [A] **Lo privado no sale.** Contraseñas, códigos de acceso, claves y números de documento van tapados; tampoco viaja lo que
+  se escribe en un campo. La captura se borra a los 90 días.
+* [A] Una empresa en solo lectura por falta de pago también puede mandar sugerencias, aunque sin captura.
+* [A] Contrato: fase07.md §4.9. Migración `shared/0013_feedback`.
+* [A] Pruebas: `TestFeedback` en la API y `e2e/modules/sugerencias` en la web. Pasan la suite de integración, 83 de la web y las
+  del navegador.
+* [A] De paso, el código QR para activar la verificación en dos pasos vuelve a salir: en la versión publicada no aparecía.
+* [A] **Publicado** en argos.themis.com.gt (API `a1774ae`, web `1256b45`) y prendido en Garrent. Entre Arenas no lo tiene.
+
+**Para B:**
+
+* La app puede usar el mismo `POST /feedback` con `platform: android` o `ios` (fase07.md §4.9). El botón se muestra si
+  `tenant.feedback_enabled` de `/auth/me` es `true`. No es obligatorio.
+* **Tu migración `role_overrides_sound` pasa a `shared/0014`.**
