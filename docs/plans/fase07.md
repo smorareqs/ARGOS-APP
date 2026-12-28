@@ -321,6 +321,31 @@ resultado: la plantilla tiene 13 criterios y no tiene niveles.
   `evaluation.acknowledged` (a quien evaluó: "Ana dio acuse de su evaluación"), con
   `EvaluationEvent{Evaluation, RecipientUserIDs}`. No poner el puntaje en el push.
 
+### 4.9 Sugerencias (Persona A; contrato para B)
+
+Una empresa con `tenants.feedback_enabled` ve un botón para decir qué falló o qué cambiaría. Lo prende la plataforma con
+`PATCH /platform/tenants/{id} {feedback_enabled}` y llega en `tenant.feedback_enabled` de `/auth/me`.
+
+Tabla (migración `shared/0013_feedback`): `shared.feedback`, con la empresa, la persona y su rol, el título, la descripción,
+la pantalla y la ruta, la captura, `activity` (lo que anotó el cliente), `server_log` (lo que falló en el servidor) y el estado.
+
+| Ruta | Quién | Notas |
+| --- | --- | --- |
+| `POST /feedback` `{title, description, platform?, route?, screen?, viewport?, app_version?, screenshot_file_id?, activity?}` | Cualquier persona de la empresa, también en solo lectura | 201 `{id, created_at}`. Título de 1 a 120 y descripción de 1 a 4000. 403 si la empresa no lo tiene prendido; 429 a partir de 20 por hora y persona |
+| `GET /platform/feedback?status=&tenant_id=&cursor=&limit=` | Plataforma | `{items, next_cursor, counts: {new, reviewing, done, dismissed}}` |
+| `GET /platform/feedback/{id}` | Plataforma | Agrega `screenshot_url`, `activity`, `server_log`, `user_agent`, `viewport`, `app_version` y `language` |
+| `PATCH /platform/feedback/{id}` `{status}` | Plataforma | `new`, `reviewing`, `done` o `dismissed`; queda quién lo cambió |
+
+* **Captura:** se sube antes con `/files/presign-upload` (`module: feedback`, `kind: screenshot`; imagen de hasta 8 MB) y se
+  borra a los 90 días. Si no se pudo tomar o subir, la sugerencia se manda igual.
+* **`activity`:** de lo más viejo a lo más nuevo, `{at, kind, text, detail?, method?, status?, duration_ms?, request_id?}`. `kind`
+  es `nav`, `click`, `http`, `error` o `notice`. Se guardan las últimas 100.
+* **`server_log`:** lo agrega la API con las peticiones de esa persona que fallaron en los últimos 15 minutos y su causa. Se
+  une a `activity` por `request_id`: el cliente manda su propio `X-Request-Id` en cada petición.
+
+**Para B:** si la app lo usa, que `activity` no lleve lo que la persona escribe ni el cuerpo de las peticiones, y que la captura
+tape contraseñas, códigos de acceso y documentos.
+
 ## 5. Web (Persona A)
 
 Todo hecho (2026-12-06). Con API real: RRHH, Mantenimiento, Colaboradores y Roles. Con mock
@@ -355,6 +380,8 @@ hasta que B publique su parte: la cola del Itinerario y los adjuntos del Chat (m
 * **Chat:** adjuntar fotos y videos (botón o pegar), vista previa antes de enviar, fotos y videos
   en la burbuja y visor a pantalla completa.
 * **Configuración → Roles:** los permisos nuevos en la matriz.
+* **Sugerencias (2026-12-27, §4.9):** botón flotante en las empresas que lo tengan prendido y bandeja en
+  `/plataforma/sugerencias`.
 
 ## 6. Pruebas
 
