@@ -40,6 +40,7 @@
 | shared | `0008_user_language` (A, hecha) | `users.language` (`es`, `en`; null = no ha elegido) | 7 |
 | shared | `0009_french` (A, hecha) | `users.language` acepta también `fr` | 7 |
 | shared | `0010_totp_single_use` (A, hecha) | `users.totp_last_step` (último código aceptado) | 7 |
+| shared | `0013_feedback` (A, hecha) | `feedback` (sugerencias de las empresas, con `activity` y `server_log` jsonb); `tenants.feedback_enabled` | 7 |
 | tenant | `0001_tenant_base` | `files`, `audit_log` | 1 |
 | tenant | `0002_properties` (A, hecha) | `buildings`, `properties`, `property_owners`, `property_assignments`, `employees`, `employee_schedules`, `checklist_templates`, `checklist_template_items` | 2 |
 | tenant | `0003_tasks_inventory` (B) | `tasks`, `task_checklist_items`, `task_events`, `task_consumptions`, `warehouses`, `inventory_items`, `inventory_stock`, `inventory_movements`, `employee_custody`, `inventory_discrepancies`, `restock_requests` | 2 |
