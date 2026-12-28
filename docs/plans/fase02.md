@@ -261,7 +261,7 @@ Se actualiza en la misma transacción que el movimiento.
 | `POST /tasks/{id}/start`, `PATCH /tasks/{id}/checklist/{item}`, `POST /tasks/{id}/consumptions`, `POST /tasks/{id}/complete` | `tasks.execute` |
 | `POST /tasks/{id}/validate`, `/reopen` | `tasks.validate` |
 | `GET /tasks/{id}/events` | `tasks.read` |
-| `GET/POST/PATCH /inventory/items`, `/warehouses`, `GET /inventory/stock` | `inventory.read` / `inventory.manage` |
+| `GET/POST/PATCH /inventory/items`, `/warehouses`, `GET /inventory/stock` | `inventory.read` / `inventory.manage`. Una bodega se quita con `is_active: false`; si todavía tiene artículos, 422 (2026-12-27). Crear otra con el mismo nombre la trae de vuelta |
 | `POST /inventory/movements` | `inventory.manage`; tipos checkout/return también con `inventory.checkout` para el propio usuario |
 | `GET /inventory/custody/me`, `GET /inventory/custody/{user}` | `inventory.checkout` / `inventory.reconcile` |
 | `GET/PATCH /inventory/discrepancies` | `inventory.reconcile` |
