@@ -222,12 +222,20 @@ daterange(check_in_date, check_out_date) WITH &&) WHERE (status NOT IN
 | `GET /guests/{id}/documents/{file}/url` | `guests.documents` |
 | `GET /reservations/{id}/deposit`, `POST .../deposit/transactions` | `deposits.read` / `deposits.manage` |
 | `POST /reservations/{id}/inspections`, `POST /inspections/{id}/findings` | `tasks.validate` |
-| `GET/POST/PATCH /parking/spots`, `POST /parking/assignments` | `parking.read` / `parking.manage` |
+| `GET/POST/PATCH /parking/spaces`, `POST /parking/spaces/batch`, `POST /parking/assignments` | `parking.read` / `parking.manage` |
 | `GET/POST/PATCH /shared-areas`, `GET /shared-areas/{id}/availability?date=` | `shared_areas.manage` / `shared_areas.read` |
 | `POST /shared-areas/{id}/bookings`, `DELETE /bookings/{id}` | `shared_areas.book` |
 | `GET /security/dashboard?date=`, `GET /security/alarms`, `POST /security/alarms/{id}/attend` | `security.dashboard` |
 | `POST /guest/auth`, `GET /guest/me`, `GET /guest/reservation`, `POST /guest/shared-areas/{id}/bookings`, `GET /guest/parking`, `POST /guest/tickets`, `POST /guest/device` | principal `guest` |
 | `POST /public/reservations` | clave API del tenant (fase 6 formaliza `api_keys`; aquí queda definido el contrato) |
+
+**Agregar varios parqueos** (2026-12-27): `POST /parking/spaces/batch` con `{building_id | property_id, codes[] (1 a 100),
+level?, kind?, covered?}` responde 201 con los espacios. Entran todos o ninguno: si un código ya existe, 422 en
+`body.codes` con cuál.
+
+**Quitar un parqueo o un área** es `active: false`, y su historial se conserva. Un espacio con un vehículo asignado de hoy
+en adelante responde 422. Crear otra vez un código quitado lo trae de vuelta. `GET /shared-areas?all=true` incluye las
+áreas cerradas; sin eso no salen, tampoco a los huéspedes.
 
 ### 4.1 Contrato implementado (Persona A, 2026-11-22)
 
@@ -257,7 +265,8 @@ cruce). Horas `HH:MM`. Montos en la moneda del tenant. OpenAPI completo en `/doc
 * URL solo `https` y a IP pública (el fetcher valida cada IP resuelta y cada redirección: sin SSRF);
   en el entorno local se aceptan `http` e IP privadas para los calendarios de prueba
   `GET /dev/ical/{archivo}` que sirve la API (no existe fuera de local).
-* `last_error` va en palabras: "El canal respondió 404.", "No es un calendario iCal.", y los
+* `last_error` va en palabras y dice qué hacer: "Ese enlace ya no funciona. Cópialo otra vez en el canal y cámbialo aquí." (401, 403, 404 o 410),
+  "El canal falló (503). Se intenta de nuevo solo.", "La dirección no devuelve un calendario iCal.", y los
   cruces: "No se importaron eventos que se cruzan con reservas de ARGOS: …".
 
 **Reservas** (`reservations.read` con alcance; escribir con `reservations.manage`)

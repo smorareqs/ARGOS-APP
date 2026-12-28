@@ -278,7 +278,9 @@ empresa). `entity_type` dice a qué lleva: `asset`, `maintenance_plan`, `mainten
 alerts (summary), top_alerts[] (hasta 3, altas primero), incidents{open, urgent, unassigned}, upcoming[]
 (preventivos de los próximos 30 días y vencidos, hasta 5), pins[{id, code, name, type, building, zone, lat, lng,
 open_tickets, status}], activity[] (8 entradas de bitácora), tasks{available, done, total, in_progress,
-late, pending, in_field, ranking[]}}`. Cada bloque respeta el alcance y viene vacío sin su permiso
+late, pending, in_field, ranking[]}, setup[{key, done, optional}]}`. `setup` (2026-12-27) son los primeros pasos de la
+empresa, en orden: `property`, `team`, `checklist`, `reservation`, `brand` (opcional). Trae solo los que la persona puede
+hacer, y viene vacío cuando ya no falta ninguno obligatorio. Cada bloque respeta el alcance y viene vacío sin su permiso
 (alerts.read, maintenance.read, audit.read, properties.read). `tasks.available = false` mientras B no
 registre su fuente; la web muestra esos números como muestra.
 
