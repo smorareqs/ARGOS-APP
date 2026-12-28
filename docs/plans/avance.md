@@ -1181,3 +1181,31 @@ nueva ya sale en `memberships` y se entra con `select-tenant`. No hay migración
 * **No des por hecho qué puede un rol por su clave.** Un `supervisor` puede tener otros permisos en cada empresa: la app
   decide qué muestra con `permissions` de `/auth/me`.
 * Tu migración `role_overrides_sound` pasa a `shared/0013`.
+
+### 2026-12-27 · Toda la web la opera cualquiera, sin ayuda
+
+* [A] **Una empresa nueva ve por dónde empezar**: Inicio la lleva de la primera propiedad al logo, y cada módulo sin usar
+  explica qué se gana y tiene el botón que lo echa a andar. Antes había ceros.
+* [A] **Ya se puede desde la web** lo que solo permitía la API: crear, editar y cerrar áreas comunes; agregar varios
+  parqueos de una vez, editarlos y quitarlos; crear, renombrar y quitar bodegas.
+* [A] **Se dice en palabras de todos los días**: "Quién tiene qué", "Diferencias", "Yo la atiendo", "Traer reservas ahora".
+  La bitácora cuenta qué cambió sin códigos; lo técnico queda aparte.
+* [A] Conectar Airbnb o Booking dice dónde está el enlace en cada sitio. Si el enlace deja de servir, el aviso dice qué
+  hacer: "Ese enlace ya no funciona. Cópialo otra vez en el canal y cámbialo aquí."
+* [A] Si una tarea va tarde lo decide la API (`late`) y se ve igual en Inicio y en el Itinerario, con la razón.
+* [A] La landing muestra las pantallas nuevas; el guion de capturas ya trae los datos del calendario.
+* [A] Dibujos a tinta en todas las pantallas (se retiraron los íconos 3D) y animaciones que dicen qué pasó. Por qué:
+  `WEB/docs/DISENO.md`, "Todo el panel, sin ayuda de nadie".
+* [A] Pruebas: `TestDashboardSetup` y las de parqueos y bodegas en la API; en la web, casos nuevos en `inicio`,
+  `areas-comunes`, `parqueos`, `inventario`, `reservas`, `rrhh` y `bitacora`. Pasan las 302 del navegador, 71 de la web y
+  103 de la API.
+* [A] **Publicado** en argos.themis.com.gt (API `225e783`, web `6add7a7`), sin migraciones nuevas.
+
+**Para B:**
+
+* `GET /dashboard` trae `setup` (fase03.md) y hay un endpoint nuevo, `POST /parking/spaces/batch` (fase04.md). La app no
+  necesita cambios y no hay migración.
+* **La web cambió palabras que la app también usa.** Si quieres que digan lo mismo: custodia pasó a "Quién tiene qué",
+  discrepancia a "Diferencia" y reconocer una alerta a "Yo la atiendo".
+* Una tarea va tarde si la API manda `late: true`; no hace falta calcularlo en la app.
+* El aviso de poco inventario ahora lleva la unidad ("3 de 10 pzas en Bodega central").
